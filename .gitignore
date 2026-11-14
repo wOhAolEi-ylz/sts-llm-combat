@@ -13,3 +13,7 @@ rlhooks/test_results_*.json
 
 __pycache__/
 *.pyc
+
+# docs build dependencies
+docs/node_modules/
+docs/package*.json
