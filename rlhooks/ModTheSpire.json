@@ -1,0 +1,10 @@
+{
+  "modid": "rlhooks",
+  "name": "RL Hooks",
+  "author_list": ["sts-rl"],
+  "description": "Adds a 'reload' command to Communication Mod: rebuild the current room from its autosave (restart a fight, or load a copied save).",
+  "version": "0.1.0",
+  "sts_version": "12-18-2022",
+  "mts_version": "3.18.1",
+  "dependencies": ["basemod", "CommunicationMod"]
+}
