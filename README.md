@@ -14,7 +14,8 @@ GRPO groups. Card rewards are a smaller second track.
 | `scripts/launch_instances.ps1` | Start N game instances side by side (`steamapps\common\SlayTheSpire_iN`). |
 | `bridge.py` | The first random-play bridge. Its logs in `logs/` are used as offline test fixtures. |
 | `bottled_ai/` | *Not tracked.* Rule-based bot, used as the player and as the teacher. |
-| `data/`, `logs/`, `backups/` | *Not tracked.* Collected decisions and the fight bank, raw bridge logs, saved settings. |
+| `data/` | Raw decision logs (`macro_*.jsonl`) and the fight bank (`fight_bank/*.autosave`), stored with Git LFS (`git lfs install` before cloning). SFT and tokenized files are not tracked: rebuild them with `agent/build_sft.py` and `agent/tokenize_sft.py`. |
+| `logs/`, `backups/`, `runs/` | *Not tracked.* Raw bridge logs, saved settings, training outputs (LoRA adapters). |
 
 ## What stays in the game folder
 

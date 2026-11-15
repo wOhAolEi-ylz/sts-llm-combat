@@ -1,3 +1,2 @@
-* text=auto
-# bash scripts must keep LF line endings, even on Windows checkouts
-*.sh text eol=lf
+data/macro_*.jsonl filter=lfs diff=lfs merge=lfs -text
+data/fight_bank/*.autosave filter=lfs diff=lfs merge=lfs -text
