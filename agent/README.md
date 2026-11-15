@@ -28,6 +28,7 @@ groups.
 | `policies.py` | `teacher`, `random`, `eps_teacher`, `end_turn`, and `llm` (any OpenAI-compatible server). |
 | `savefile.py` | Decodes and copies `saves/<CLASS>.autosave`. |
 | `build_sft.py` | Logs → SFT chat data (`--task card_reward` or `--task combat`). |
+| `tokenize_sft.py` | SFT chat data → token ids with the Qwen chat template, loss on the answer only. |
 | `build_groups.py` | Rollout groups → GRPO rows with group-normalised advantages. |
 | `test_offline.py`, `test_combat_offline.py` | Offline checks on real logged states, with a stub LLM server. |
 
@@ -66,12 +67,17 @@ combat_decision record ──combat_prompts.combat_messages(state, actions)─�
   short generation.
 
 Duplicate actions are merged (two Strikes on the same enemy are one option), so no two
-listed actions mean the same thing. Prompts run roughly 250–600 tokens, depending on hand
-size and the number of enemies.
+listed actions mean the same thing. With the Qwen3 tokenizer and chat template a combat
+example is about 360 tokens on average (p99 about 590, longest 871), depending on hand size
+and the number of enemies; a card reward example is about 230.
 
 Output formats:
 - SFT (`build_sft.py`): `{"messages": [system, user, assistant], "meta": {...}}`, the usual
   chat format for TRL `SFTTrainer` and LLaMA-Factory.
+- Tokenized SFT (`tokenize_sft.py <sft dir>`): `<split>.tok.npz` with all token ids
+  concatenated, per-example offsets and prompt lengths; `TokenizedSFT(path)[i]` gives
+  `{"input_ids", "labels"}` with the system/user part labelled -100. Rendered with
+  `enable_thinking=False`, the same prompt vLLM builds for `run_agent.py --no-think`.
 - GRPO (`build_groups.py`): `{"messages": [system, user], "completion": "3", "advantage": A,
   "reward": r, "meta": {...}}`. The trainer applies the chat template, scores the completion
   tokens under the current policy, and weights them by `A`.

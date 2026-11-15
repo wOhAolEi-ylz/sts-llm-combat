@@ -2,6 +2,7 @@
 data/
 logs/
 backups/
+runs/
 
 # third-party bot, cloned separately (see README)
 bottled_ai/

@@ -9,13 +9,15 @@
 # To delete an instance, remove the junction first so the game's real JRE is untouched:
 #   cmd /c rmdir C:\SteamLibrary\steamapps\common\SlayTheSpire_i1\jre
 #
-#   .\launch_instances.ps1 -Count 2            # set up and launch i1, i2
-#   .\launch_instances.ps1 -Count 4 -NoLaunch  # only set up
+#   .\launch_instances.ps1 -Count 2                     # set up and launch i1, i2
+#   .\launch_instances.ps1 -Count 4 -NoLaunch           # only set up i1..i4
+#   .\launch_instances.ps1 -First 3 -Count 4 -NoLaunch  # only set up i3, i4 (leaves running i1, i2 alone)
 #
 # All instances share %LOCALAPPDATA%\ModTheSpire (so the same CommunicationMod command);
 # the agent tells instances apart by its working directory.
 param(
-    [int]$Count = 2,
+    [int]$Count = 2,      # highest instance index
+    [int]$First = 1,      # lowest instance index
     [switch]$NoLaunch,
     [int]$Width = 1280,
     [int]$Height = 720,
@@ -29,7 +31,7 @@ if (-not $NoLaunch -and -not (Get-Process steam -ErrorAction SilentlyContinue)) 
     Write-Error "Steam is not running. Start Steam first."
 }
 
-foreach ($k in 1..$Count) {
+foreach ($k in $First..$Count) {
     $dir = "${game}_i$k"
     New-Item -ItemType Directory -Force -Path $dir, (Join-Path $dir "mods") | Out-Null
     $jar = Join-Path $dir "desktop-1.0.jar"
