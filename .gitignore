@@ -1,17 +1,30 @@
-# collected data: only the raw decision logs and the fight bank are kept (Git LFS, see
-# .gitattributes); SFT / tokenized files are rebuilt from them with build_sft.py and
-# tokenize_sft.py, and test runs, watchdog logs and data/tests stay local
+# collected data (large files through Git LFS, see .gitattributes):
+# - raw decision logs and the fight bank;
+# - the held-out evaluation set, its evaluation logs and reports (data/eval/shards is scratch);
+# - the tokenized combat SFT data, the exact input of the SFT runs (the readable train/val.jsonl
+#   are rebuilt with build_sft.py).
+# Card-reward SFT data, GRPO rollouts, test runs, watchdog logs and data/tests stay local.
 data/*
 !data/macro_*.jsonl
 !data/fight_bank/
 data/fight_bank/*
 !data/fight_bank/*.autosave
-logs/
-backups/
-runs/
-
-# third-party bot, cloned separately (see README)
-bottled_ai/
+!data/eval/
+data/eval/*
+!data/eval/fights*.jsonl
+!data/eval/report_*.json
+!data/eval/*.log
+!data/eval/logs/
+!data/sft_combat/
+data/sft_combat/*
+!data/sft_combat/*.tok.npz
+!data/sft_combat/*.tok.meta.jsonl
+!data/sft_combat/*stats.json
+# random-play sessions from bridge.py: the offline tests' fixtures (Git LFS)
+/logs/*
+!/logs/session_*.jsonl
+/backups/
+/runs/
 
 # mod build output and in-game test artifacts
 rlhooks/build/
@@ -24,4 +37,6 @@ __pycache__/
 # docs build dependencies
 docs/node_modules/
 docs/package*.json
+
+# written on the GPU server by cloud/setup.sh
 cloud/env.sh

@@ -1,0 +1,39 @@
+{
+  "tokenizer": "Qwen/Qwen3-4B",
+  "vocab_size": 151669,
+  "max_len": 1024,
+  "train": {
+    "examples": 74688,
+    "dropped_too_long": 0,
+    "tokens": 26962399,
+    "trained_tokens": 150775,
+    "seq_len": {
+      "mean": 361.0,
+      "p50": 349,
+      "p90": 454,
+      "p99": 587,
+      "max": 871
+    },
+    "answer_tokens": {
+      "2": 73289,
+      "3": 1399
+    }
+  },
+  "val": {
+    "examples": 7005,
+    "dropped_too_long": 0,
+    "tokens": 2496854,
+    "trained_tokens": 14117,
+    "seq_len": {
+      "mean": 356.4,
+      "p50": 344,
+      "p90": 446,
+      "p99": 565,
+      "max": 759
+    },
+    "answer_tokens": {
+      "2": 6898,
+      "3": 107
+    }
+  }
+}
