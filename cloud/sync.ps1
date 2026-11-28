@@ -1,7 +1,9 @@
 # Copy the code and the tokenized SFT data to the GPU server, or fetch a run back.
 #   .\cloud\sync.ps1 -Server root@1.2.3.4 -Port 22 up             # agent/, cloud/, data/sft_combat/*.tok.*
-#   .\cloud\sync.ps1 -Server root@1.2.3.4 -Port 22 down sft14b    # runs/sft14b -> runs\ and the E: backup
+#   .\cloud\sync.ps1 -Server root@1.2.3.4 -Port 22 down sft14b    # runs/sft14b -> runs\ (+ backup copy)
 # -Remote is the repo folder on the server, relative to the login's home (default sts-rl).
+# -Backup (default $env:STS_BACKUP, e.g. E:\sts-rl-backup): a fetched run is also copied to
+# <Backup>\<date>\runs if that drive exists; empty means no backup copy.
 # Uses the OpenSSH client that ships with Windows; key-based login is assumed (no passwords here).
 param(
     [Parameter(Mandatory = $true)][string]$Server,
@@ -9,7 +11,7 @@ param(
     [string]$Remote = "sts-rl",
     [Parameter(Mandatory = $true, Position = 0)][ValidateSet("up", "down")][string]$Direction,
     [Parameter(Position = 1)][string]$Run,
-    [string]$Backup = "E:\sts-rl-backup"
+    [string]$Backup = $env:STS_BACKUP
 )
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
@@ -38,7 +40,7 @@ if ($Direction -eq "up") {
     if (Test-Path $local) { throw "$local already exists; move it away first" }
     Invoke-Checked scp @("-P", "$Port", "-r", "${target}/runs/$Run", (Join-Path $repo "runs"))
     "fetched runs\$Run"
-    if (Test-Path (Split-Path -Qualifier $Backup)) {
+    if ($Backup -and (Test-Path (Split-Path -Qualifier $Backup))) {
         $dst = Join-Path $Backup ((Get-Date -Format "yyyy-MM-dd") + "\runs")
         New-Item -ItemType Directory -Force -Path $dst | Out-Null
         Copy-Item -Recurse $local $dst

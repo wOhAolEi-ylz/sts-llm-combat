@@ -8,8 +8,9 @@ With --eval-fights FILE the agent plays each banked fight in FILE once (make_eva
 instead of whole runs, writes logs to data/eval/logs, and exits. --train-fights FILE does the
 same with --attempts G plays per fight (GRPO groups), logging to data/grpo/logs.
 
-Point CommunicationMod's config.properties at this script, e.g.
-  command=C\\:/Users/HP/miniconda3/python.exe -u C\\:/Users/HP/sts-rl/agent/run_agent.py --runs 5
+Point CommunicationMod's config.properties at this script (scripts/check_setup.py
+--write-config does that), e.g.
+  command=C\\:/path/to/python.exe -u C\\:/path/to/sts-rl/agent/run_agent.py --runs 5
 The game starts it with the game folder (or an instance folder) as working directory,
 which is where saves/ live.
 

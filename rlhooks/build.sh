@@ -1,12 +1,33 @@
 #!/usr/bin/env bash
 # Build RLHooks.jar and install it into the game's mods/ folder.
-#   bash rlhooks/build.sh             (GAME=/path/to/SlayTheSpire to override)
-# Needs a JDK (javac/jar); defaults to the conda env "stsmod" (openjdk 11, --release 8).
+#   bash rlhooks/build.sh
+# The game folder is $GAME, else $STS_GAME, else found through Steam (scripts/steam_paths.py).
+# Needs a JDK 8+ (javac/jar, compiled with --release 8): $JDK (its bin folder), else javac on
+# PATH, else a conda env named "stsmod" (conda create -n stsmod -c conda-forge openjdk=11).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-GAME="${GAME:-/c/SteamLibrary/steamapps/common/SlayTheSpire}"
+if [ -z "${GAME:-}" ]; then
+    GAME="${STS_GAME:-}"
+    if [ -z "$GAME" ]; then
+        PY="$(command -v python || command -v python3 || true)"
+        [ -n "$PY" ] || { echo "no python to find the game; set GAME=/path/to/SlayTheSpire" >&2; exit 1; }
+        GAME="$("$PY" "$HERE/../scripts/steam_paths.py" game)"
+    fi
+fi
+if command -v cygpath >/dev/null; then GAME="$(cygpath -u "$GAME")"; fi
 WS="$GAME/../../workshop/content/646570"
-JDK="${JDK:-/c/Users/HP/miniconda3/envs/stsmod/Library/bin}"
+if [ -z "${JDK:-}" ]; then
+    if command -v javac >/dev/null; then
+        JDK="$(dirname "$(command -v javac)")"
+    else
+        for base in "${CONDA_PREFIX:-/nonexistent}/.." "$HOME/miniconda3" "$HOME/anaconda3" "$HOME/miniforge3"; do
+            for d in "$base/envs/stsmod/Library/bin" "$base/envs/stsmod/bin"; do
+                if [ -e "$d/javac" ] || [ -e "$d/javac.exe" ]; then JDK="$d"; break 2; fi
+            done
+        done
+    fi
+fi
+[ -n "${JDK:-}" ] || { echo "no JDK found: set JDK to its bin folder, or create the conda env stsmod" >&2; exit 1; }
 SEP=";"   # Windows classpath separator
 
 winpath() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }

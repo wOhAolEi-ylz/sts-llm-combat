@@ -1,0 +1,3 @@
+[submodule "bottled_ai"]
+	path = bottled_ai
+	url = https://github.com/xaved88/bottled_ai.git

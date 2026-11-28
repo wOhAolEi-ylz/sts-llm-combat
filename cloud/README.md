@@ -9,7 +9,7 @@ start with `setup.sh` and a short SFT run (`--max-steps 20`) before the full job
 | laptop | `sync.ps1 -Server user@host -Port P up` | Copy `agent/*.py`, `cloud/` and the tokenized SFT data (`data/sft_combat/*.tok.*`, tens of MB) to `~/sts-rl` on the server |
 | server | `bash cloud/setup.sh` | Training venv (torch 2.11 + CUDA 12.8, transformers 5.23, peft 0.21), vLLM venv, model download, `cloud/env.sh` |
 | server | `bash cloud/train_sft.sh <name> [train_lora.py options]` | LoRA SFT in a tmux session; output in `runs/<name>/` |
-| laptop | `sync.ps1 -Server user@host -Port P down <name>` | Fetch `runs/<name>` back, plus a copy on the E: backup drive |
+| laptop | `sync.ps1 -Server user@host -Port P down <name>` | Fetch `runs/<name>` back, plus a copy in `-Backup` / `$env:STS_BACKUP` if set |
 | server | `bash cloud/serve_vllm.sh runs/<name>` | Start vLLM in the background with the adapter as model `policy` on 127.0.0.1:8000; returns when it answers |
 | server | `bash cloud/stop_vllm.sh` | Stop vLLM (all its processes) and wait until its GPU memory is free |
 | server | `bash cloud/train_grpo.sh <out> <rows> --adapter A [options]` | One GRPO update (`agent/train_grpo.py`) in the background; writes `<out>/exit_code` when done |

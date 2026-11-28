@@ -7,7 +7,9 @@
 # mods/ and preferences/ are copied from the main game folder.
 #
 # To delete an instance, remove the junction first so the game's real JRE is untouched:
-#   cmd /c rmdir C:\SteamLibrary\steamapps\common\SlayTheSpire_i1\jre
+#   cmd /c rmdir <steamapps>\common\SlayTheSpire_i1\jre
+#
+# The game folder is $env:STS_GAME, or found through Steam's library folders.
 #
 #   .\launch_instances.ps1 -Count 2                     # set up and launch i1, i2
 #   .\launch_instances.ps1 -Count 4 -NoLaunch           # only set up i1..i4
@@ -25,8 +27,9 @@ param(
     [string]$Mods = "basemod,CommunicationMod,rlhooks"
 )
 $ErrorActionPreference = "Stop"
-$game = "C:\SteamLibrary\steamapps\common\SlayTheSpire"
-$mts  = "C:\SteamLibrary\steamapps\workshop\content\646570\1605060445\ModTheSpire.jar"
+. (Join-Path $PSScriptRoot "steam_paths.ps1")
+$game = Get-StsGame
+$mts  = Get-StsModTheSpire $game
 if (-not $NoLaunch -and -not (Get-Process steam -ErrorAction SilentlyContinue)) {
     Write-Error "Steam is not running. Start Steam first."
 }
@@ -43,7 +46,7 @@ foreach ($k in $First..$Count) {
         New-Item -ItemType Junction -Path $jre -Target (Join-Path $game "jre") | Out-Null
     }
     Copy-Item (Join-Path $game "mods\*.jar") (Join-Path $dir "mods") -Force
-    Copy-Item (Join-Path $game "steam_appid.txt") $dir -Force
+    Set-Content -Path (Join-Path $dir "steam_appid.txt") -Value "646570" -NoNewline -Encoding ascii
     if (-not (Test-Path (Join-Path $dir "preferences"))) {
         Copy-Item (Join-Path $game "preferences") (Join-Path $dir "preferences") -Recurse
     }

@@ -48,9 +48,9 @@ These logs stay out of `../data/` itself, so `build_sft.py` never trains on held
 
 ## Running
 
-`config.properties` (shared by all instances):
+`config.properties` (shared by all instances; `python scripts/check_setup.py --write-config` writes it):
 ```
-command=C\:/Users/HP/miniconda3/python.exe -u C\:/Users/HP/sts-rl/agent/run_agent.py --runs 1
+command=C\:/path/to/python.exe -u C\:/path/to/sts-rl/agent/run_agent.py --runs 1
 ```
 
 Per-instance settings go in `steamapps\common\SlayTheSpire_iN\agent_args.txt`. For example:

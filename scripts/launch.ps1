@@ -1,8 +1,10 @@
 # Launch Slay the Spire through Steam's ModTheSpire (same as "Play with Mods"),
 # skipping the mod picker and loading BaseMod + CommunicationMod.
+# The game folder is $env:STS_GAME, or found through Steam's library folders.
 $ErrorActionPreference = "Stop"
-$game = "C:\SteamLibrary\steamapps\common\SlayTheSpire"
-$mts  = "C:\SteamLibrary\steamapps\workshop\content\646570\1605060445\ModTheSpire.jar"
+. (Join-Path $PSScriptRoot "steam_paths.ps1")
+$game = Get-StsGame
+$mts  = Get-StsModTheSpire $game
 
 if (-not (Get-Process steam -ErrorAction SilentlyContinue)) {
     Write-Error "Steam is not running. Start Steam first."

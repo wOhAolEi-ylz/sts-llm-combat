@@ -1,6 +1,7 @@
 """Iterated GRPO on banked fights: roll out groups, update the LoRA policy, redeploy, repeat.
 
-  # everything on this laptop (4B fits on the 16 GB GPU)
+  # everything on this laptop (4B fits on the 16 GB GPU); STS_TRAIN_PY is the Python with
+  # torch/transformers/peft if that is not the one running this script
   python scripts/grpo_loop.py --run smoke4b --model Qwen/Qwen3-4B --sft runs/lora_smoke \
       --rounds 1 --fights 6 --attempts 4 --instances 2 --eval-fights data/eval/fights_smoke.jsonl
 
@@ -52,7 +53,8 @@ sys.path.insert(0, AGENT)
 from run_eval import play  # noqa: E402
 from build_sft import is_val  # noqa: E402
 
-TRAIN_PY = r"C:\Users\HP\miniconda3\envs\COMP576\python.exe"   # env with torch/transformers/peft
+# Python with torch/transformers/peft for local serving and training (not used with --remote)
+TRAIN_PY = os.environ.get("STS_TRAIN_PY") or sys.executable
 # ssh and scp commands; GRPO_SSH / GRPO_SCP (JSON lists) replace them, for testing without a server
 SSH = json.loads(os.environ.get("GRPO_SSH", '["ssh"]'))
 SCP = json.loads(os.environ.get("GRPO_SCP", '["scp"]'))

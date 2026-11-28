@@ -28,8 +28,11 @@ REPO = os.path.dirname(HERE)
 DATA = os.path.join(REPO, "data")
 PIDS = os.path.join(DATA, "collect_pids.json")
 LOG = os.path.join(DATA, "collect.log")
-GAME = r"C:\SteamLibrary\steamapps\common\SlayTheSpire"
-MTS = r"C:\SteamLibrary\steamapps\workshop\content\646570\1605060445\ModTheSpire.jar"
+sys.path.insert(0, HERE)
+from steam_paths import game_dir, workshop_jar  # noqa: E402
+
+GAME = game_dir()            # $STS_GAME, or found through Steam's library folders
+MTS = workshop_jar("mts", GAME)
 MODS = "basemod,CommunicationMod,rlhooks"
 
 SYNCHRONIZE, QUERY_LIMITED = 0x00100000, 0x1000
