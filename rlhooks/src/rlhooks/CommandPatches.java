@@ -12,13 +12,18 @@ public class CommandPatches {
     @SpirePatch(cls = "communicationmod.CommandExecutor", method = "executeCommand")
     public static class Execute {
         public static SpireReturn<Boolean> Prefix(String command) throws InvalidCommandException {
-            String[] tokens = command.trim().toLowerCase().split("\\s+");
-            if (tokens.length == 0 || !tokens[0].equals("reload")) {
+            String[] tokens = command.trim().split("\\s+", 2);   // "reload" or "reload <save file>"
+            if (tokens.length == 0 || !tokens[0].toLowerCase().equals("reload")) {
                 return SpireReturn.Continue();
             }
-            if (!RLHooks.canReload()) {
+            String source = tokens.length > 1 ? tokens[1].trim() : null;
+            if (source != null && !new java.io.File(source).isFile()) {
+                throw new InvalidCommandException("reload: no such save file: " + source);
+            }
+            if (!RLHooks.canReload(source != null)) {
                 throw new InvalidCommandException("reload is only available during a run that has an autosave");
             }
+            RLHooks.reloadSource = source;
             RLHooks.reloadQueued = true;
             return SpireReturn.Return(true);   // true: CommunicationMod waits for the next stable state
         }

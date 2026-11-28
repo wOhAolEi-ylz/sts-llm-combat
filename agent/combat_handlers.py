@@ -9,6 +9,8 @@
   or timeout) it restores the banked save and sends RLHooks' `reload`, G times; then one
   more reload lets the continuation policy (default: teacher) play the fight for real so
   the run goes on.
+- EvalController: plays a fixed list of banked fights once each (held-out evaluation), so
+  every policy faces exactly the same fights, then stops the run.
 - RLGame: bottled_ai's Game loop plus those hooks, and tolerant of error replies.
 """
 import copy
@@ -41,6 +43,12 @@ def copy_state(state):
     return clone
 
 
+def reload_command(save):
+    """RLHooks 'reload <file>': the mod writes the save into place itself, after any save the game
+    still has queued (a won fight's post-combat save would otherwise overwrite a copied file)."""
+    return "reload " + os.path.abspath(save).replace("\\", "/")
+
+
 def is_teacher_combat_handler(h):
     return isinstance(h, CommonBattleHandler) or type(h).__name__.startswith("Potions")
 
@@ -56,6 +64,7 @@ class FightTracker:
         self.new_attempt_pending = False
         self.just_ended = None
         self.pending_bank = None
+        self.fight_id_override = None    # set by EvalController: the eval fight's own id
 
     def reset_run(self):
         self.fight = None
@@ -93,7 +102,7 @@ class FightTracker:
         self.new_attempt_pending = False
         cs = gs["combat_state"]
         self.fight = {
-            "fight_id": "%s_f%s" % (self.recorder.run.get("run_id"), gs.get("floor")),
+            "fight_id": self.fight_id_override or "%s_f%s" % (self.recorder.run.get("run_id"), gs.get("floor")),
             "attempt": self.attempt, "floor": gs.get("floor"), "act": gs.get("act"),
             "room_type": gs.get("room_type"),
             "monsters": [m.get("name") for m in cs.get("monsters", [])],
@@ -130,13 +139,15 @@ class FightTracker:
 
 
 class PolicyCombatHandler(Handler):
-    def __init__(self, teacher_handlers, policy, recorder, tracker, continuation_policy=None, log=True):
+    def __init__(self, teacher_handlers, policy, recorder, tracker, continuation_policy=None, log=True,
+                 teacher_labels=True):
         self.teacher_handlers = teacher_handlers
         self.policy = policy
         self.continuation_policy = continuation_policy or policy
         self.recorder = recorder
         self.tracker = tracker
         self.log = log
+        self.teacher_labels = teacher_labels   # False: skip the teacher's search unless a policy needs it
         self.debug_waits = 0
 
     def _actions(self, state):
@@ -174,7 +185,7 @@ class PolicyCombatHandler(Handler):
 
         policy = self.continuation_policy if self.tracker.attempt == "cont" else self.policy
         t_action, t_idx = (None, None)
-        if policy.needs_teacher or self.log:
+        if policy.needs_teacher or (self.log and self.teacher_labels):
             t_action, t_idx = self.teacher(state, s, actions)
         idx, info = policy.choose("combat", s, actions, t_idx)
         if idx is None:   # LLM reply unusable and no teacher computed yet
@@ -216,12 +227,72 @@ class GroupController:
             nxt = "cont"
         else:
             return None       # keep the last attempt's result and carry on
-        savefile.copy(ended["bank"], savefile.save_path(t.game_dir, gs.get("class")))
         t.attempt, t.new_attempt_pending = nxt, True
         game.the_bots_memory_book.set_new_battle_state()
         game.the_bots_memory_book.set_new_turn_state()
         bot_logger.current_run_log_count = 0     # bottled_ai aborts a run after 10k log lines
-        return ["reload"]
+        return [reload_command(ended["bank"])]
+
+
+class EvalController:
+    """Plays each banked fight of a fixed list `attempts` times and records an `eval_result`
+    per attempt (held-out evaluation: once; GRPO collection on train fights: G times).
+
+    A fight is rebuilt from its room-entry save (same deck, relics, HP, potions, monsters and
+    RNG), so different policies, or the G attempts of a group, face identical fights. The first
+    fight is loaded from whatever state the new run is in (Neow); each later attempt right
+    after the previous one ends, whether it was won, lost or timed out. The fight_end records
+    carry attempt 0..G-1, as GroupController's do, so build_groups.py reads them the same way.
+    After the last attempt `done` is set and RLGame.run returns 'eval_done'.
+    """
+
+    def __init__(self, tracker, recorder, fights, attempts=1, max_decisions=300):
+        self.tracker = tracker
+        self.recorder = recorder
+        self.queue = list(fights)     # dicts with fight_id, bank (path), floor
+        self.total = len(self.queue)
+        self.attempts = attempts
+        self.max_decisions = max_decisions
+        self.current = None
+        self.attempt = 0
+        self.seen_start = False
+        self.done = False
+
+    def intercept(self, gs, game):
+        t = self.tracker
+        if t.fight is not None and t.fight["decisions"] >= self.max_decisions:
+            t.end(gs, "timeout")
+        ended, t.just_ended = t.just_ended, None
+        if self.current is not None:
+            if ended is None:
+                if t.fight is not None and not self.seen_start:
+                    self.seen_start = True
+                    if t.fight["floor"] != self.current["floor"]:
+                        raise RuntimeError("eval fight %s: expected floor %s after reload, got %s"
+                                           % (self.current["fight_id"], self.current["floor"], t.fight["floor"]))
+                return None
+            res = {k: v for k, v in ended.items() if k not in ("type", "fight_id", "bank")}
+            self.recorder.write({"type": "eval_result", "eval_fight": self.current["fight_id"],
+                                 "index": self.total - len(self.queue) - 1, **res})
+            if self.attempt + 1 < self.attempts:
+                self.attempt += 1
+                self.seen_start = False
+                t.attempt, t.new_attempt_pending = self.attempt, True
+                game.the_bots_memory_book.set_new_battle_state()
+                game.the_bots_memory_book.set_new_turn_state()
+                bot_logger.current_run_log_count = 0
+                return [reload_command(self.current["bank"])]
+            self.current = None
+        if not self.queue:
+            self.done = True
+            return None
+        self.current, self.attempt, self.seen_start = self.queue.pop(0), 0, False
+        t.fight_id_override = self.current["fight_id"]
+        t.attempt, t.new_attempt_pending = 0, False
+        game.the_bots_memory_book.set_new_battle_state()
+        game.the_bots_memory_book.set_new_turn_state()
+        bot_logger.current_run_log_count = 0
+        return [reload_command(self.current["bank"])]
 
 
 class RLGame(Game):
@@ -248,7 +319,8 @@ class RLGame(Game):
         self.last_state = GameState(data, self.the_bots_memory_book)
 
     def run(self):
-        """bottled_ai's Game.run with the tracker/group hooks. Returns 'stopped' at --max-fights."""
+        """bottled_ai's Game.run with the tracker/group hooks. Returns 'ended', 'stopped' at
+        --max-fights, or 'eval_done' when an EvalController has played all its fights."""
         log_to_run("Starting Run")
         self.tracker.reset_run()
         while self.last_state.is_game_running():
@@ -258,6 +330,8 @@ class RLGame(Game):
             self.tracker.observe(gs)
             if self.groups:
                 cmds = self.groups.intercept(gs, self)
+                if getattr(self.groups, "done", False):
+                    return "eval_done"
                 if cmds:
                     for c in cmds:
                         self.send(c)

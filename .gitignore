@@ -24,3 +24,4 @@ __pycache__/
 # docs build dependencies
 docs/node_modules/
 docs/package*.json
+cloud/env.sh

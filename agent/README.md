@@ -17,6 +17,15 @@ same start**, using the `reload` command from the [RLHooks mod](../rlhooks/READM
 fight is then played once more by the teacher, so the run continues. This produces GRPO
 groups.
 
+Instead of whole runs, the agent can also play a list of **banked fights** (room-entry saves
+in `../data/fight_bank`), each rebuilt with `reload <file>`:
+- `--eval-fights FILE`: each fight once, logs to `../data/eval/logs` (held-out evaluation,
+  `../scripts/run_eval.py`);
+- `--train-fights FILE --attempts G`: each fight G times in a row, one GRPO group per fight,
+  logs to `../data/grpo/logs` (`../scripts/grpo_loop.py`).
+These logs stay out of `../data/` itself, so `build_sft.py` never trains on held-out fights.
+`--no-teacher-labels` skips the teacher's search on every decision when no label is needed.
+
 ## Files
 
 | File | What it does |
@@ -29,7 +38,12 @@ groups.
 | `savefile.py` | Decodes and copies `saves/<CLASS>.autosave`. |
 | `build_sft.py` | Logs → SFT chat data (`--task card_reward` or `--task combat`). |
 | `tokenize_sft.py` | SFT chat data → token ids with the Qwen chat template, loss on the answer only. |
-| `build_groups.py` | Rollout groups → GRPO rows with group-normalised advantages. |
+| `train_lora.py` | LoRA SFT on the tokenized data; keeps the adapter with the lowest validation loss. |
+| `serve_lora.py` | Small OpenAI-compatible server (transformers) for a base model plus adapter, for local play on Windows where vLLM does not run. |
+| `make_eval_set.py` | Picks the held-out evaluation fights: banked fights from validation runs only (240: every elite and boss, plus normal fights per act). |
+| `eval_report.py` | Summarises held-out evaluations per policy: fight reward, survival, HP lost, potions, reward by room type, teacher agreement, paired difference to the teacher. |
+| `build_groups.py` | Rollout groups → GRPO rows with group-normalised advantages. Fallback decisions are left out, and so are attempts that were mostly fallbacks (e.g. while the model server was unreachable). |
+| `train_grpo.py` | One GRPO update of the LoRA policy: clipped surrogate on the answer tokens plus a k3 KL penalty to the SFT adapter. |
 | `test_offline.py`, `test_combat_offline.py` | Offline checks on real logged states, with a stub LLM server. |
 
 ## Running

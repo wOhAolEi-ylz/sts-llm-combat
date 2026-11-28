@@ -12,9 +12,13 @@ GRPO groups. Card rewards are a smaller second track.
 | `rlhooks/` | Source of a small ModTheSpire mod that adds the `reload` command (restart the current room from its autosave), plus an in-game test. See [rlhooks/README.md](rlhooks/README.md). |
 | `scripts/launch.ps1` | Start the game with mods `basemod,CommunicationMod,rlhooks`. |
 | `scripts/launch_instances.ps1` | Start N game instances side by side (`steamapps\common\SlayTheSpire_iN`). |
+| `scripts/collect.py` | Unattended data collection with N instances and a watchdog. |
+| `scripts/run_eval.py` | Play the held-out fight set (`data/eval/fights.jsonl`) with one policy on N instances; summary by `agent/eval_report.py`. |
+| `scripts/grpo_loop.py` | Iterated GRPO: roll out same-start groups on banked training fights, update the LoRA policy, redeploy, evaluate. Runs on this machine, or with `--remote` serves and trains on a GPU server while the game stays here. |
+| `cloud/` | Training on a rented Linux GPU server: setup, upload, SFT in tmux, vLLM serving, background GRPO updates, SSH tunnel. See [cloud/README.md](cloud/README.md). |
 | `bridge.py` | The first random-play bridge. Its logs in `logs/` are used as offline test fixtures. |
 | `bottled_ai/` | *Not tracked.* Rule-based bot, used as the player and as the teacher. |
-| `data/` | Raw decision logs (`macro_*.jsonl`) and the fight bank (`fight_bank/*.autosave`), stored with Git LFS (`git lfs install` before cloning). SFT and tokenized files are not tracked: rebuild them with `agent/build_sft.py` and `agent/tokenize_sft.py`. |
+| `data/` | Raw decision logs (`macro_*.jsonl`) and the fight bank (`fight_bank/*.autosave`), stored with Git LFS (`git lfs install` before cloning). SFT and tokenized files are not tracked: rebuild them with `agent/build_sft.py` and `agent/tokenize_sft.py`. `data/eval/` (held-out fight list and evaluation logs) and `data/grpo/` (rollout logs, GRPO rows) are not tracked either. |
 | `logs/`, `backups/`, `runs/` | *Not tracked.* Raw bridge logs, saved settings, training outputs (LoRA adapters). |
 
 ## What stays in the game folder

@@ -5,12 +5,19 @@ A small ModTheSpire mod that adds one command to Communication Mod:
 | Command | Available | Effect |
 |---|---|---|
 | `reload` | During a run, when `saves/<CLASS>.autosave` exists | Rebuilds the current room from the autosave the game wrote when the room was entered. The game replies with the reloaded room's state. |
+| `reload <file>` | During a run, also on the death screen | Writes `<file>` (a saved autosave) in place of the autosave, then reloads it. |
 
 ## What this gives you
 
 - **Restart a fight.** Sending `reload` mid-combat puts you back at the start of that fight. Verified on 2026-11-14: hand, draw-pile order, monster HP and intents were identical across repeated reloads.
-- **Replay any saved fight.** Copy the room-entry autosave somewhere at the start of a fight (a "fight bank"). Later, copy it back to `saves/IRONCLAD.autosave` and send `reload`, even from a different floor, and that exact fight starts again.
+- **Replay any saved fight.** Copy the room-entry autosave somewhere at the start of a fight (a "fight bank"). Later send `reload <that file>`, even from a different floor or the death screen, and that exact fight starts again. On the 240 held-out fights (2026-11-27), teacher replays ended with the HP of the original play in 230; 8 of the 10 others were boss fights where the teacher drank a potion that creates random cards (Attack Potion, Power Potion, Entropic Brew), whose cards can come out differently after a reload. Replaying 12 of those fights a second time gave the same result as the first replay in 11.
 - **Speed.** One reload takes about 1.5–1.7 s with Fast Mode on.
+
+`reload <file>` writes the file through the game's own `AsyncSaver` queue and waits until it is
+on disk before reloading. Copying the file into `saves/` from outside is not safe: winning a fight
+enqueues a post-combat save that the save thread writes a few milliseconds later, over the copied
+file, and the reload then brings back the fight just won (seen on 2026-11-27). The agent therefore
+always sends `reload <bank file>`.
 
 The reload sequence follows erasels' Quick Restart mod: `AbstractDungeon.reset()`, then
 `CardCrawlGame.loadingSave = true`, then mode `CHAR_SELECT`. The mod also resets Communication

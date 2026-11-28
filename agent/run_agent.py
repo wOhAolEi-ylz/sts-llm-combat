@@ -4,6 +4,9 @@ decisions, each logged with bottled_ai's own choice as the teacher label:
   --combat-policy  combat actions (play card -> target, drink potion, end turn)
 With --combat-groups G every monster/elite/boss fight is played G times from the same start
 (RLHooks 'reload'), then once more by the continuation policy so the run continues.
+With --eval-fights FILE the agent plays each banked fight in FILE once (make_eval_set.py)
+instead of whole runs, writes logs to data/eval/logs, and exits. --train-fights FILE does the
+same with --attempts G plays per fight (GRPO groups), logging to data/grpo/logs.
 
 Point CommunicationMod's config.properties at this script, e.g.
   command=C\\:/Users/HP/miniconda3/python.exe -u C\\:/Users/HP/sts-rl/agent/run_agent.py --runs 5
@@ -35,8 +38,8 @@ from rs.helper.logger import init_log, log, log_new_run_sequence  # noqa: E402
 from rs.helper.seed import make_random_seed  # noqa: E402
 from rs.machine.ai_strategy import AiStrategy  # noqa: E402
 
-from combat_handlers import (FightTracker, GroupController, PolicyCombatHandler, RLGame,  # noqa: E402
-                             is_teacher_combat_handler)
+from combat_handlers import (EvalController, FightTracker, GroupController, PolicyCombatHandler,  # noqa: E402
+                             RLGame, is_teacher_combat_handler)
 from macro_handlers import PolicyCardRewardHandler, Recorder, RecordingGameOverHandler  # noqa: E402
 from policies import TeacherPolicy, make_policy  # noqa: E402
 
@@ -44,10 +47,10 @@ STRATEGIES = {s.name: s for s in (REQUESTED_STRIKE, PEACEFUL_PUMMELING, SHIVS_AN
 POLICIES = ["teacher", "random", "eps_teacher", "llm", "end_turn"]
 
 
-def build_strategy(base, card_policy, combat_policy, recorder, tracker, log_combat):
+def build_strategy(base, card_policy, combat_policy, recorder, tracker, log_combat, teacher_labels=True):
     teacher_combat = [h for h in base.handlers if is_teacher_combat_handler(h)]
     combat = PolicyCombatHandler(teacher_combat, combat_policy, recorder, tracker,
-                                 continuation_policy=TeacherPolicy(), log=log_combat)
+                                 continuation_policy=TeacherPolicy(), log=log_combat, teacher_labels=teacher_labels)
     handlers, placed_combat, placed_card = [], False, False
     for h in base.handlers:
         if is_teacher_combat_handler(h) and not placed_combat:
@@ -74,11 +77,18 @@ def parse_args():
     ap.add_argument("--max-attempt-decisions", type=int, default=300, help="timeout for one group attempt")
     ap.add_argument("--fight-bank", action="store_true", help="copy every fight's start save into the bank")
     ap.add_argument("--no-combat-log", action="store_true", help="don't record combat decisions")
+    ap.add_argument("--no-teacher-labels", action="store_true",
+                    help="log combat decisions without running the teacher's search on each (faster rollouts)")
     ap.add_argument("--max-fights", type=int, default=0, help="stop after this many fights (testing)")
+    ap.add_argument("--eval-fights", help="JSONL from make_eval_set.py: play each of these banked fights once, "
+                                          "then exit (logs go to data/eval/logs unless --out-dir is given)")
+    ap.add_argument("--train-fights", help="JSONL of banked fights (grpo_loop.py): play each --attempts times "
+                                           "as a GRPO group, then exit (logs go to data/grpo/logs unless --out-dir)")
+    ap.add_argument("--attempts", type=int, default=8, help="group size G for --train-fights")
     ap.add_argument("--strategy", default="REQUESTED_STRIKE", choices=sorted(STRATEGIES))
     ap.add_argument("--runs", type=int, default=1, help="number of runs when no seeds are given")
     ap.add_argument("--seeds-file", help="one seed per line; plays exactly these seeds")
-    ap.add_argument("--out-dir", default=os.path.join(HERE, "..", "data"))
+    ap.add_argument("--out-dir", default=None, help="default: data/, or data/eval/logs with --eval-fights")
     ap.add_argument("--tag", default="", help="extra label for the output file name")
     ap.add_argument("--policy-seed", type=int, default=None)
     ap.add_argument("--eps", type=float, default=0.2)
@@ -122,26 +132,50 @@ def main():
     game_dir = os.getcwd()          # instance folder when run by launch_instances.ps1
     card_policy = make_policy(args.policy, args)
     combat_policy = make_policy(args.combat_policy, args)
+    data_dir = os.path.join(HERE, "..", "data")
+    eval_fights, attempts, mode_dir = None, 1, None
+    if args.eval_fights or args.train_fights:
+        # Banked-fight logs stay out of data/ itself, so build_sft.py never picks them up.
+        path = args.eval_fights or args.train_fights
+        with open(path, encoding="utf-8") as f:
+            eval_fights = [json.loads(line) for line in f if line.strip()]
+        for e in eval_fights:
+            e["bank"] = os.path.join(data_dir, "fight_bank", e["bank_file"])
+        args.combat_groups = 1
+        if args.eval_fights:
+            mode_dir = os.path.join(data_dir, "eval", "logs")
+        else:
+            attempts, mode_dir = args.attempts, os.path.join(data_dir, "grpo", "logs")
     tag = "%s_%s" % (card_policy.name, combat_policy.name)
     if args.combat_groups > 1:
         tag += "_g%d" % args.combat_groups
+    if args.eval_fights:
+        tag += "_eval"
+    elif args.train_fights:
+        tag += "_train"
     if args.tag:
         tag += "_" + args.tag
     instance = os.path.basename(game_dir.rstrip("\\/"))
     if instance != "SlayTheSpire":
         tag += "_" + instance
-    out_dir = os.path.abspath(args.out_dir)
+    out_dir = os.path.abspath(args.out_dir or mode_dir or data_dir)
     recorder = Recorder(out_dir, tag)
-    bank_dir = os.path.join(out_dir, "fight_bank") if (args.fight_bank or args.combat_groups > 1) else None
+    bank_dir = None
+    if eval_fights is None and (args.fight_bank or args.combat_groups > 1):
+        bank_dir = os.path.join(out_dir, "fight_bank")
     tracker = FightTracker(recorder, game_dir, bank_dir)
     strategy = build_strategy(STRATEGIES[args.strategy], card_policy, combat_policy, recorder, tracker,
-                              log_combat=not args.no_combat_log)
+                              log_combat=not args.no_combat_log, teacher_labels=not args.no_teacher_labels)
     groups = None
-    if args.combat_groups > 1:
+    if eval_fights is not None:
+        groups = EvalController(tracker, recorder, eval_fights, attempts, args.max_attempt_decisions)
+    elif args.combat_groups > 1:
         groups = GroupController(tracker, args.combat_groups, args.continuation, args.max_attempt_decisions)
     print("[agent] %s -> %s" % (strategy.name, recorder.path), file=sys.stderr)
 
-    if args.seeds_file:
+    if eval_fights is not None:
+        seeds = [None]     # one run; its first state only serves to load the first banked fight
+    elif args.seeds_file:
         with open(args.seeds_file, encoding="utf-8") as f:
             seeds = [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
     else:
@@ -159,7 +193,7 @@ def main():
         seed = seed or make_random_seed()
         recorder.run = {"run_id": "%s_%d" % (seed, int(time.time())), "seed": seed, "run_index": i,
                         "policy": card_policy.name, "combat_policy": combat_policy.name,
-                        "groups": args.combat_groups, "strategy": args.strategy}
+                        "groups": args.combat_groups, "strategy": args.strategy, "tag": args.tag}
         try:
             game.start(seed)
             result = game.run()
@@ -169,6 +203,9 @@ def main():
             log(traceback.format_exc())
             traceback.print_exc(file=sys.stderr)
             break   # the game is mid-run in an unknown state; stop rather than guess
+        if result == "eval_done":
+            recorder.write({"type": "eval_done", "fights": len(eval_fights)})
+            break
         if result == "stopped":
             recorder.write({"type": "run_abort", "error": "stopped at --max-fights"})
             break

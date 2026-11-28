@@ -2,6 +2,8 @@
 
   python train_lora.py ../data/sft_combat --out ../runs/lora_smoke --max-steps 200
   python train_lora.py ../data/sft_combat --out ../runs/combat_r16 --epochs 1
+  python train_lora.py ../data/sft_combat --out ../runs/sft14b --model Qwen/Qwen3-14B --epochs 2 \
+      --batch-size 16 --grad-accum 1 --eval-examples 2000        # one 80 GB GPU
 
 Plain PyTorch loop: frozen bf16 base model + PEFT LoRA on every linear layer of every block,
 gradient checkpointing, AdamW with linear warmup and cosine decay, batches grouped by length.
@@ -11,20 +13,26 @@ for every prompt token would cost about a gigabyte per batch and are never used.
 Evaluation on val: mean loss over answer tokens, and decision accuracy, where a decision
 counts as right when every answer token is the argmax given the correct prefix (exactly when
 greedy decoding writes the teacher's action number). Step 0 is the base model zero-shot.
-Writes to --out: the adapter (adapter_config.json, adapter_model.safetensors), args.json,
-train_log.jsonl (one line per logged step or evaluation) and eval.json (final full-val numbers).
-Evaluate a saved adapter without training: --adapter <dir> --max-steps 0.
+Periodic evaluations (--eval-every steps, default 4 per epoch) use a fixed val subset; the
+adapter with the lowest val loss so far is kept in memory and saved to --out/best. At the end
+the best adapter (or the last one, with --keep last) is saved to --out and evaluated on the
+full val set. Writes to --out: the adapter (adapter_config.json, adapter_model.safetensors),
+best/, args.json, train_log.jsonl (one line per logged step or evaluation) and eval.json
+(final full-val numbers, which step was kept). Evaluate a saved adapter without training:
+--adapter <dir> --max-steps 0.
 
-GPU memory is capped with --max-vram-gb. On Windows the driver does not fail an allocation
-when VRAM is full but silently moves it to system RAM ("shared GPU memory"), so PyTorch's
-caching allocator never frees its cache and keeps growing; a smoke run reached 15 GB of VRAM
-plus 17 GB of shared memory and ran about 10x slower. Under the cap the allocator frees and
-reuses cached blocks instead.
+GPU memory: on Windows the driver does not fail an allocation when VRAM is full but silently
+moves it to system RAM ("shared GPU memory"), so PyTorch's caching allocator never frees its
+cache and keeps growing; a smoke run reached 15 GB of VRAM plus 17 GB of shared memory and ran
+about 10x slower. So on Windows PyTorch is capped at the card's memory minus 4 GB (12 GB on a
+16 GB card) unless --max-vram-gb says otherwise; under the cap the allocator frees and reuses
+cached blocks instead. Linux fails allocations normally, so there is no cap by default.
 """
 import argparse
 import json
 import math
 import os
+import sys
 import time
 from collections import Counter
 
@@ -102,6 +110,17 @@ def answer_of(ex):
     return tuple(ex["input_ids"][n:])
 
 
+def cap_vram(max_gb):
+    """Limit PyTorch's GPU memory (see the module docstring). Returns the cap in GB or None."""
+    total = torch.cuda.get_device_properties(0).total_memory
+    if max_gb is None:
+        if sys.platform != "win32":
+            return None
+        max_gb = total / 2**30 - 4
+    torch.cuda.set_per_process_memory_fraction(min(1.0, max_gb * 2**30 / total))
+    return round(max_gb, 1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("sft_dir", help="folder with train.tok.npz / val.tok.npz from tokenize_sft.py")
@@ -116,17 +135,20 @@ def main():
     ap.add_argument("--epochs", type=float, default=1.0)
     ap.add_argument("--max-steps", type=int, help="optimizer steps; overrides --epochs")
     ap.add_argument("--warmup", type=float, default=0.03, help="fraction of steps")
-    ap.add_argument("--eval-every", type=int, default=100)
+    ap.add_argument("--eval-every", type=int, default=0, help="optimizer steps between evals; 0 = 4 per epoch")
     ap.add_argument("--eval-examples", type=int, default=1000, help="val subset for periodic evals (full val at the end)")
+    ap.add_argument("--keep", choices=["best", "last"], default="best",
+                    help="adapter saved to --out: lowest periodic val loss, or the final one")
     ap.add_argument("--log-every", type=int, default=10)
     ap.add_argument("--generate", type=int, default=5, help="greedy-decode this many val prompts at the end")
     ap.add_argument("--adapter", help="start from this saved LoRA adapter instead of a fresh one")
-    ap.add_argument("--max-vram-gb", type=float, default=12.0, help="cap on PyTorch's GPU memory (see above)")
+    ap.add_argument("--max-vram-gb", type=float, default=None,
+                    help="cap on PyTorch's GPU memory; default: card minus 4 GB on Windows, none on Linux")
     ap.add_argument("--no-grad-ckpt", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
-    from peft import LoraConfig, PeftModel, get_peft_model
+    from peft import LoraConfig, PeftModel, get_peft_model, get_peft_model_state_dict, set_peft_model_state_dict
     from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup
 
     os.makedirs(args.out, exist_ok=True)
@@ -136,8 +158,10 @@ def main():
     rng = np.random.default_rng(args.seed)
     device = "cuda"
     torch.backends.cuda.matmul.allow_tf32 = True
-    total_vram = torch.cuda.get_device_properties(0).total_memory
-    torch.cuda.set_per_process_memory_fraction(min(1.0, args.max_vram_gb * 2**30 / total_vram))
+    cap = cap_vram(args.max_vram_gb)
+    print("GPU %s, %.0f GB, PyTorch cap %s" % (torch.cuda.get_device_name(0),
+                                              torch.cuda.get_device_properties(0).total_memory / 2**30,
+                                              "%s GB" % cap if cap else "none"))
 
     train = TokenizedSFT(os.path.join(args.sft_dir, "train.tok.npz"))
     val = TokenizedSFT(os.path.join(args.sft_dir, "val.tok.npz"))
@@ -164,19 +188,34 @@ def main():
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=0.0, fused=True)
     sched = get_cosine_schedule_with_warmup(opt, max(1, int(args.warmup * total)), total)
 
+    eval_every = args.eval_every or max(1, batches_per_epoch // args.grad_accum // 4)
     eval_idx = rng.permutation(len(val))[:args.eval_examples]
     log = open(os.path.join(args.out, "train_log.jsonl"), "w")
 
     def record(d):
         d["t"] = round(time.time() - t0, 1)
-        print(json.dumps(d))
+        print(json.dumps(d), flush=True)
         log.write(json.dumps(d) + "\n")
         log.flush()
 
+    best = {}
+
+    def periodic_eval(step):
+        """Evaluate on the val subset; keep (in memory and in --out/best) the lowest-loss adapter."""
+        ev = evaluate(model, val, eval_idx, args.batch_size * 2, pad_id, device)
+        improved = not best or ev["loss"] < best["loss"]
+        if improved:
+            best.update(ev, step=step,
+                        state={k: v.detach().to("cpu", copy=True) for k, v in get_peft_model_state_dict(model).items()})
+            if step > 0:
+                model.save_pretrained(os.path.join(args.out, "best"))
+        record({"step": step, "eval": ev, "best_step": best["step"]})
+        return ev
+
     t0 = time.time()
-    record({"step": 0, "eval": evaluate(model, val, eval_idx, args.batch_size * 2, pad_id, device)})
-    print("training %d steps (%d examples per step, %.2f epochs)" % (
-        total, args.batch_size * args.grad_accum, total * args.grad_accum / batches_per_epoch))
+    periodic_eval(0)
+    print("training %d steps (%d examples per step, %.2f epochs), eval every %d steps" % (
+        total, args.batch_size * args.grad_accum, total * args.grad_accum / batches_per_epoch, eval_every))
 
     model.train()
     step, micro, win_loss, win_tok, win_t = 0, 0, [], 0, time.time()
@@ -205,15 +244,20 @@ def main():
                         "peak_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2),
                         "reserved_gb": round(torch.cuda.max_memory_reserved() / 2**30, 2)})
                 win_loss, win_tok, win_t = [], 0, time.time()
-            if step % args.eval_every == 0 and step < total:
-                record({"step": step, "eval": evaluate(model, val, eval_idx, args.batch_size * 2, pad_id, device)})
+            if step % eval_every == 0 or step == total:
+                periodic_eval(step)
                 win_t = time.time()
             if step >= total:
                 break
 
+    kept = step
     if total > 0:
+        if args.keep == "best" and best["step"] != step:
+            set_peft_model_state_dict(model, {k: v.to(device) for k, v in best["state"].items()})
+            kept = best["step"]
         model.save_pretrained(args.out)
     final = evaluate(model, val, np.arange(len(val)), args.batch_size * 2, pad_id, device)
+    final["kept_step"] = kept
     answers = Counter(answer_of(val[i]) for i in range(len(val)))
     final["majority_answer_acc"] = round(answers.most_common(1)[0][1] / len(val), 4)
     final["majority_answer"] = tok.decode(list(answers.most_common(1)[0][0]))
