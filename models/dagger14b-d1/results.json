@@ -1,0 +1,46 @@
+{
+  "adapter_on_training_machine": "runs/dagger/dagger14b/d1",
+  "held_out": {
+    "fights": 240,
+    "of": 240,
+    "reward": -0.2979,
+    "survive": 0.9083,
+    "timeouts": 0,
+    "hp_lost_pct": 15.3171,
+    "potions": 0.5375,
+    "agree": 0.8302,
+    "reward_normal": -0.0665,
+    "reward_elite": -0.3416,
+    "reward_boss": -0.825,
+    "vs_sft14b": -0.007,
+    "vs_teacher": -0.0246,
+    "vs_sft14b_se": 0.0098,
+    "vs_teacher_se": 0.0133,
+    "vs_sft14b_fights": 240,
+    "vs_teacher_fights": 240
+  },
+  "full_runs": {
+    "policy": "full-dagger14b-d1",
+    "seeds": 50,
+    "wins": 5,
+    "win_rate": 0.1,
+    "win_rate_ci95": [
+      0.0435,
+      0.2136
+    ],
+    "mean_floor": 31.96,
+    "floor_se": 1.71,
+    "median_floor": 33.0,
+    "ended": {
+      "act1": 12,
+      "act2": 24,
+      "act3": 9,
+      "win": 5
+    },
+    "paired_seeds": 50,
+    "floor_diff": -6.34,
+    "floor_diff_se": 1.89,
+    "wins_only_this": 2,
+    "wins_only_ref": 10
+  }
+}

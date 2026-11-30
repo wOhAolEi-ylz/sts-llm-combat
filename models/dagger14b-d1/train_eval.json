@@ -1,0 +1,35 @@
+{
+  "loss": 0.2262,
+  "acc": 0.837,
+  "n": 7005,
+  "kept_step": 1715,
+  "majority_answer_acc": 0.2562,
+  "majority_answer": "2<|im_end|>",
+  "generate": [
+    {
+      "val_index": 606,
+      "teacher": "2<|im_end|>",
+      "generated": "2<|im_end|>"
+    },
+    {
+      "val_index": 4940,
+      "teacher": "4<|im_end|>",
+      "generated": "4<|im_end|>"
+    },
+    {
+      "val_index": 1555,
+      "teacher": "4<|im_end|>",
+      "generated": "4<|im_end|>"
+    },
+    {
+      "val_index": 4722,
+      "teacher": "3<|im_end|>",
+      "generated": "3<|im_end|>"
+    },
+    {
+      "val_index": 6714,
+      "teacher": "2<|im_end|>",
+      "generated": "1<|im_end|>"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "rows": 1744,
+  "rows_dropped": 0,
+  "steps": 165,
+  "loss": 0.00072,
+  "ratio": 1.08622,
+  "clipped": 0.32873,
+  "kl_old": 0.05103,
+  "kl_ref": 0.36635,
+  "entropy": 0.89677,
+  "mean_reward": -0.2603,
+  "seconds": 732.3
+}

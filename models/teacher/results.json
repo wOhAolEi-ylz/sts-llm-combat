@@ -1,0 +1,37 @@
+{
+  "held_out": {
+    "fights": 240,
+    "of": 240,
+    "reward": -0.2732,
+    "survive": 0.9083,
+    "timeouts": 0,
+    "hp_lost_pct": 12.7651,
+    "potions": 0.5167,
+    "agree": 1.0,
+    "reward_normal": -0.0495,
+    "reward_elite": -0.2962,
+    "reward_boss": -0.8078,
+    "vs_sft14b": 0.0177,
+    "vs_sft14b_se": 0.0101,
+    "vs_sft14b_fights": 240
+  },
+  "full_runs": {
+    "policy": "full-teacher",
+    "seeds": 50,
+    "wins": 13,
+    "win_rate": 0.26,
+    "win_rate_ci95": [
+      0.1587,
+      0.3955
+    ],
+    "mean_floor": 38.3,
+    "floor_se": 1.66,
+    "median_floor": 33.0,
+    "ended": {
+      "act1": 5,
+      "act2": 22,
+      "act3": 10,
+      "win": 13
+    }
+  }
+}

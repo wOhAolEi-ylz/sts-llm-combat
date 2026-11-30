@@ -1,0 +1,29 @@
+{
+  "round": 1,
+  "adapter": "runs/dagger/dagger14b/d1",
+  "start": "runs/sft14b",
+  "remote": "root@HOST",
+  "history": [
+    {
+      "round": 1,
+      "adapter": "runs/dagger/dagger14b/d1",
+      "data": "data/dagger/dagger14b-d0",
+      "data_stats": {
+        "student_examples": 13717,
+        "old_examples": 13717,
+        "train_examples": 27434,
+        "student_logs": 8,
+        "student_teacher_agreement": 0.8522,
+        "labelled_decisions": 13717
+      },
+      "val": {
+        "loss": 0.2262,
+        "acc": 0.837,
+        "n": 7005,
+        "kept_step": 1715
+      },
+      "recorded": true,
+      "eval": "dagger14b-d1"
+    }
+  ]
+}

@@ -4,10 +4,19 @@ Training a local LLM (Qwen + LoRA, then RL) to play Slay the Spire through Commu
 The main line is **combat**. Every fight can be replayed from the same start, so RL uses
 GRPO groups. Card rewards are a smaller second track.
 
+**Results:** [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). Five Qwen3-14B LoRA models (SFT, GRPO,
+DAgger, branch GRPO, SFT with action effects) win 8–12% of 50 fixed-seed runs (mean floor
+32.0–33.8); the teacher wins 26% (38.3). One folder per model in [models/](models/).
+
+The teacher and the non-combat play are **bottled_ai**, third-party code used unmodified; see
+[Third-party code](#third-party-code).
+
 ## Layout
 
 | Path | What it is |
 |---|---|
+| `models/` | One folder per trained model (and the teacher): how it was trained, its training log and arguments, its results. The adapter weights are not tracked. See [models/README.md](models/README.md). |
+| `docs/` | [EXPERIMENTS.md](docs/EXPERIMENTS.md), the experiment record (built with its Chinese version by `node docs/build_docs.js`), and [STATUS.md](docs/STATUS.md). |
 | `agent/` | The agent Communication Mod runs: policies, combat and card-reward handlers, logging, SFT and GRPO data builders. See [agent/README.md](agent/README.md). |
 | `rlhooks/` | Source of a small ModTheSpire mod that adds the `reload` command (restart the current room from its autosave), plus an in-game test. See [rlhooks/README.md](rlhooks/README.md). |
 | `scripts/check_setup.py` | Checks a machine: submodule, LFS data, game, mods, Communication Mod command, game settings, ssh. `--write-config` and `--fix-prefs` fix the last two. |
@@ -17,13 +26,19 @@ GRPO groups. Card rewards are a smaller second track.
 | `scripts/collect.py` | Unattended data collection with N instances and a watchdog. |
 | `scripts/run_eval.py` | Play the held-out fight set (`data/eval/fights.jsonl`) with one policy on N instances; summary by `agent/eval_report.py`. |
 | `scripts/grpo_loop.py` | Iterated GRPO: roll out same-start groups on banked training fights, update the LoRA policy, redeploy, evaluate. Runs on this machine, or with `--remote` serves and trains on a GPU server while the game stays here. |
+| `scripts/dagger.py` | DAgger: the LoRA student plays banked training fights, the teacher labels every state it reaches, the student is fine-tuned on those plus original SFT examples on the GPU server (`--remote`), then evaluated. |
+| `scripts/branch_grpo.py` | Single-decision GRPO: candidate actions at one decision of a recorded fight, each played out by the teacher from the same state (no GPU needed), then one GRPO update on the server and the held-out eval. |
+| `scripts/record_runs.py` | Plays full runs on extra instances and records the game window to video, keeping only the wins (`data/record/videos`). |
+| `scripts/full_eval.py` | Full-run evaluation, the project's final metric: every policy plays the same 50 fixed seeds (`data/eval/seeds_full50.txt`); LLM adapters are served together on the GPU server; report by `agent/full_report.py` (win rate, floors, paired by seed). |
+| `scripts/sft_remote.py` | Unattended LoRA SFT on the GPU server from a laptop SFT folder (upload, tokenize, train in the background, poll, fetch), e.g. the action-effects ablation `data/sft_combat_fx` → `runs/sft14b_fx`. |
 | `cloud/` | Training on a rented Linux GPU server: setup, upload, SFT in tmux, vLLM serving, background GRPO updates, SSH tunnel. See [cloud/README.md](cloud/README.md). |
 | `bridge.py`, `logs/` | The first random-play bridge, and its sessions (Git LFS), which are the offline tests' fixtures. |
-| `bottled_ai/` | Git submodule ([xaved88/bottled_ai](https://github.com/xaved88/bottled_ai) at `7b47a87`): the rule-based bot, used as the player and as the teacher. |
-| `data/` | Git LFS: raw decision logs (`macro_*.jsonl`), the fight bank (`fight_bank/*.autosave`), the held-out evaluation set with its logs and reports (`eval/`), and the tokenized combat SFT data (`sft_combat/*.tok.*`, the exact input of the SFT runs). Not tracked: the readable SFT files (rebuild with `agent/build_sft.py`), card-reward SFT data, GRPO rollouts (`grpo/`), test runs. |
+| `bottled_ai/` | Git submodule ([xaved88/bottled_ai](https://github.com/xaved88/bottled_ai) at `7b47a87`, MIT, unmodified): the rule-based bot, used as the player and as the teacher. See [Third-party code](#third-party-code). |
+| `data/` | Git LFS: raw decision logs (`macro_*.jsonl`), the fight bank (`fight_bank/*.autosave`), the held-out evaluation set with the baselines' logs (`eval/`), and the tokenized combat SFT data (`sft_combat/*.tok.*`, the exact input of the SFT runs). Plain git: the results (`eval/report_heldout.json`, `eval/heldout_per_fight.csv`, `eval/report_full.json`, `eval/full_runs_per_seed.csv`) and the 50 full-run seeds. Not tracked: the LLM policies' raw evaluation logs, the full-run logs and videos (`record/`), the readable SFT files (rebuild with `agent/build_sft.py`), card-reward SFT data, GRPO, DAgger and branch rollouts, test runs. |
 | `backups/`, `runs/` | *Not tracked.* Saved settings, training outputs (LoRA adapters). |
 
-Where things stand and what comes next: [docs/STATUS.md](docs/STATUS.md).
+Results: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). Where things stand and what comes next:
+[docs/STATUS.md](docs/STATUS.md).
 
 ## What stays in the game folder
 
@@ -80,3 +95,16 @@ python agent/test_combat_offline.py   # combat actions, teacher labels, LLM path
 ```
 `rlhooks/test_reload.py` is the in-game test for `reload`. Set it as the Communication Mod
 command to run it.
+
+## Third-party code
+
+- **bottled_ai** ([github.com/xaved88/bottled_ai](https://github.com/xaved88/bottled_ai)), MIT
+  License, Copyright (c) 2024 Logan Bentley & Robert Aiking. It is the teacher (its combat search
+  labels every decision), it plays every non-combat decision, and its battle calculator computes the
+  action effects in `agent/combat_effects.py`. It is a git submodule pinned at commit `7b47a87` and is
+  **not modified**; this repository only imports it and contains none of its source. The teacher's
+  results in `docs/EXPERIMENTS.md` measure bottled_ai's work, not ours. Its licence is in
+  `bottled_ai/LICENSE.md`.
+- **Slay the Spire** is © Mega Crit. This repository contains no game files.
+- **ModTheSpire, BaseMod and Communication Mod** come from the Steam Workshop and are not included.
+- **Qwen3-14B** (Qwen team, Alibaba Cloud, Apache 2.0) is the base model of the adapters.

@@ -1,0 +1,23 @@
+{
+  "sft_dir": "data/dagger/dagger14b-d0",
+  "out": "runs/dagger/dagger14b/d1",
+  "model": "Qwen/Qwen3-14B",
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "lr": 0.0001,
+  "batch_size": 16,
+  "grad_accum": 1,
+  "epochs": 1.0,
+  "max_steps": null,
+  "warmup": 0.03,
+  "eval_every": 0,
+  "eval_examples": 2000,
+  "keep": "last",
+  "log_every": 10,
+  "generate": 5,
+  "adapter": "runs/sft14b",
+  "max_vram_gb": null,
+  "no_grad_ckpt": false,
+  "seed": 0
+}

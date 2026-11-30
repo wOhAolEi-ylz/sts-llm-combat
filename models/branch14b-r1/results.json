@@ -1,0 +1,46 @@
+{
+  "adapter_on_training_machine": "runs/branch/branch14b/r1",
+  "held_out": {
+    "fights": 240,
+    "of": 240,
+    "reward": -0.2969,
+    "survive": 0.9042,
+    "timeouts": 0,
+    "hp_lost_pct": 14.5864,
+    "potions": 0.55,
+    "agree": 0.8291,
+    "reward_normal": -0.0641,
+    "reward_elite": -0.3401,
+    "reward_boss": -0.8282,
+    "vs_sft14b": -0.006,
+    "vs_teacher": -0.0236,
+    "vs_sft14b_se": 0.0048,
+    "vs_teacher_se": 0.0099,
+    "vs_sft14b_fights": 240,
+    "vs_teacher_fights": 240
+  },
+  "full_runs": {
+    "policy": "full-branch14b-r1",
+    "seeds": 50,
+    "wins": 5,
+    "win_rate": 0.1,
+    "win_rate_ci95": [
+      0.0435,
+      0.2136
+    ],
+    "mean_floor": 33.58,
+    "floor_se": 1.75,
+    "median_floor": 33.0,
+    "ended": {
+      "act1": 11,
+      "act2": 23,
+      "act3": 11,
+      "win": 5
+    },
+    "paired_seeds": 50,
+    "floor_diff": -4.72,
+    "floor_diff_se": 1.85,
+    "wins_only_this": 1,
+    "wins_only_ref": 9
+  }
+}

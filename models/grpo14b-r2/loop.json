@@ -1,0 +1,87 @@
+{
+  "round": 4,
+  "adapter": "runs/grpo/grpo14b/r4",
+  "sft": "runs/sft14b",
+  "remote": "root@HOST",
+  "history": [
+    {
+      "round": 0,
+      "adapter": "runs/sft14b",
+      "eval": "sft14b"
+    },
+    {
+      "round": 1,
+      "adapter": "runs/grpo/grpo14b/r1",
+      "rows": "data/grpo/grpo14b-r0.jsonl",
+      "train": {
+        "rows": 5991,
+        "rows_dropped": 0,
+        "steps": 188,
+        "loss": 0.04338,
+        "ratio": 0.99966,
+        "clipped": 0.0503,
+        "kl_old": 0.00896,
+        "kl_ref": 0.01474,
+        "entropy": 0.35927,
+        "mean_reward": -0.4095,
+        "seconds": 915.4
+      }
+    },
+    {
+      "round": 2,
+      "adapter": "runs/grpo/grpo14b/r2",
+      "rows": "data/grpo/grpo14b-r1.jsonl",
+      "train": {
+        "rows": 6621,
+        "rows_dropped": 0,
+        "steps": 207,
+        "loss": 0.02384,
+        "ratio": 1.00045,
+        "clipped": 0.05575,
+        "kl_old": 0.00711,
+        "kl_ref": 0.01672,
+        "entropy": 0.4067,
+        "mean_reward": -0.4963,
+        "seconds": 1285.3
+      },
+      "eval": "grpo14b-r2"
+    },
+    {
+      "round": 3,
+      "adapter": "runs/grpo/grpo14b/r3",
+      "rows": "data/grpo/grpo14b-r2.jsonl",
+      "train": {
+        "rows": 6021,
+        "rows_dropped": 0,
+        "steps": 189,
+        "loss": 0.02809,
+        "ratio": 0.99958,
+        "clipped": 0.04191,
+        "kl_old": 0.00636,
+        "kl_ref": 0.02163,
+        "entropy": 0.32022,
+        "mean_reward": -0.5069,
+        "seconds": 1114.3
+      }
+    },
+    {
+      "round": 4,
+      "adapter": "runs/grpo/grpo14b/r4",
+      "rows": "data/grpo/grpo14b-r3.jsonl",
+      "train": {
+        "rows": 6338,
+        "rows_dropped": 0,
+        "steps": 199,
+        "loss": 0.04558,
+        "ratio": 1.00175,
+        "clipped": 0.04526,
+        "kl_old": 0.00681,
+        "kl_ref": 0.0205,
+        "entropy": 0.3089,
+        "mean_reward": -0.406,
+        "seconds": 1146.2
+      },
+      "eval": "grpo14b-r4"
+    }
+  ]
+}

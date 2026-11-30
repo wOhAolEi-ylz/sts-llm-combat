@@ -1,9 +1,12 @@
 # collected data (large files through Git LFS, see .gitattributes):
 # - raw decision logs and the fight bank;
-# - the held-out evaluation set, its evaluation logs and reports (data/eval/shards is scratch);
+# - the held-out evaluation set and the baselines' evaluation logs (data/eval/shards is scratch);
+# - the results: report_*.json and the per-fight / per-seed tables (*.csv), in plain git;
 # - the tokenized combat SFT data, the exact input of the SFT runs (the readable train/val.jsonl
 #   are rebuilt with build_sft.py).
-# Card-reward SFT data, GRPO rollouts, test runs, watchdog logs and data/tests stay local.
+# The LLM policies' raw evaluation logs, full-run logs and videos (data/record), card-reward SFT
+# data, GRPO / DAgger / branch rollouts, test runs, watchdog logs and data/tests stay local
+# (the Git LFS quota is small; the CSV files hold every result).
 data/*
 !data/macro_*.jsonl
 !data/fight_bank/
@@ -12,9 +15,11 @@ data/fight_bank/*
 !data/eval/
 data/eval/*
 !data/eval/fights*.jsonl
+!data/eval/seeds*.txt
 !data/eval/report_*.json
-!data/eval/*.log
+!data/eval/*.csv
 !data/eval/logs/
+data/eval/logs/*_llm_eval_*
 !data/sft_combat/
 data/sft_combat/*
 !data/sft_combat/*.tok.npz
@@ -34,9 +39,8 @@ rlhooks/test_results_*.json
 __pycache__/
 *.pyc
 
-# docs build dependencies
-docs/node_modules/
-docs/package*.json
+# the Chinese experiment record is built locally (node docs/build_docs.js), not published
+docs/EXPERIMENTS_ZH.md
 
 # written on the GPU server by cloud/setup.sh
 cloud/env.sh

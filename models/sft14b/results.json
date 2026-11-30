@@ -1,0 +1,43 @@
+{
+  "adapter_on_training_machine": "runs/sft14b",
+  "held_out": {
+    "fights": 240,
+    "of": 240,
+    "reward": -0.2909,
+    "survive": 0.9083,
+    "timeouts": 0,
+    "hp_lost_pct": 14.6191,
+    "potions": 0.5292,
+    "agree": 0.8411,
+    "reward_normal": -0.0656,
+    "reward_elite": -0.3361,
+    "reward_boss": -0.8008,
+    "vs_teacher": -0.0177,
+    "vs_teacher_se": 0.0101,
+    "vs_teacher_fights": 240
+  },
+  "full_runs": {
+    "policy": "full-sft14b",
+    "seeds": 50,
+    "wins": 4,
+    "win_rate": 0.08,
+    "win_rate_ci95": [
+      0.0315,
+      0.1884
+    ],
+    "mean_floor": 33.28,
+    "floor_se": 1.8,
+    "median_floor": 33.0,
+    "ended": {
+      "act1": 11,
+      "act2": 23,
+      "act3": 12,
+      "win": 4
+    },
+    "paired_seeds": 50,
+    "floor_diff": -5.02,
+    "floor_diff_se": 1.87,
+    "wins_only_this": 1,
+    "wins_only_ref": 10
+  }
+}

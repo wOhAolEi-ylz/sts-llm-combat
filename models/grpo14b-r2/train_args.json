@@ -1,0 +1,20 @@
+{
+  "rows": [
+    "data/grpo/grpo14b-r1.jsonl"
+  ],
+  "adapter": "runs/grpo/grpo14b/r1",
+  "ref": "runs/sft14b",
+  "out": "runs/grpo/grpo14b/r2",
+  "model": "Qwen/Qwen3-14B",
+  "lr": 2e-05,
+  "batch_size": 8,
+  "grad_accum": 4,
+  "epochs": 1,
+  "clip": 0.2,
+  "beta": 0.04,
+  "temperature": 1.0,
+  "max_len": 1024,
+  "log_every": 5,
+  "max_vram_gb": null,
+  "seed": 0
+}

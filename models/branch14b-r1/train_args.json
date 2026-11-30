@@ -1,0 +1,20 @@
+{
+  "rows": [
+    "data/branch/branch14b-r0.jsonl"
+  ],
+  "adapter": "runs/sft14b",
+  "ref": "runs/sft14b",
+  "out": "runs/branch/branch14b/r1",
+  "model": "Qwen/Qwen3-14B",
+  "lr": 5e-05,
+  "batch_size": 8,
+  "grad_accum": 4,
+  "epochs": 3,
+  "clip": 0.2,
+  "beta": 0.04,
+  "temperature": 1.0,
+  "max_len": 1024,
+  "log_every": 5,
+  "max_vram_gb": null,
+  "seed": 0
+}

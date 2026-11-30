@@ -1,0 +1,34 @@
+{
+  "rounds": {
+    "0": {
+      "rows": "data/branch/branch14b-r0.jsonl",
+      "row_stats": {
+        "tasks": 400,
+        "recorded_choice_scored": 379,
+        "recorded_choice_best": 247,
+        "teacher_choice_scored": 379,
+        "teacher_choice_best": 267,
+        "groups_used": 307,
+        "rows": 1744,
+        "groups_no_signal": 72,
+        "tasks_diverged": 21
+      },
+      "train": {
+        "rows": 1744,
+        "rows_dropped": 0,
+        "steps": 165,
+        "loss": 0.00072,
+        "ratio": 1.08622,
+        "clipped": 0.32873,
+        "kl_old": 0.05103,
+        "kl_ref": 0.36635,
+        "entropy": 0.89677,
+        "mean_reward": -0.2603,
+        "seconds": 732.3
+      },
+      "adapter": "runs/branch/branch14b/r1",
+      "recorded": true,
+      "eval": "branch14b-r1"
+    }
+  }
+}

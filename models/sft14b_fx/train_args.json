@@ -1,0 +1,23 @@
+{
+  "sft_dir": "data/sft_combat_fx",
+  "out": "runs/sft14b_fx",
+  "model": "Qwen/Qwen3-14B",
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "lr": 0.0002,
+  "batch_size": 16,
+  "grad_accum": 1,
+  "epochs": 2.0,
+  "max_steps": null,
+  "warmup": 0.03,
+  "eval_every": 0,
+  "eval_examples": 2000,
+  "keep": "best",
+  "log_every": 10,
+  "generate": 5,
+  "adapter": null,
+  "max_vram_gb": null,
+  "no_grad_ckpt": false,
+  "seed": 0
+}

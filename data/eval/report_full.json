@@ -1,0 +1,145 @@
+{
+  "seeds": 50,
+  "ref": "full-teacher",
+  "policies": [
+    {
+      "policy": "full-teacher",
+      "seeds": 50,
+      "wins": 13,
+      "win_rate": 0.26,
+      "win_rate_ci95": [
+        0.1587,
+        0.3955
+      ],
+      "mean_floor": 38.3,
+      "floor_se": 1.66,
+      "median_floor": 33.0,
+      "ended": {
+        "act1": 5,
+        "act2": 22,
+        "act3": 10,
+        "win": 13
+      }
+    },
+    {
+      "policy": "full-sft14b",
+      "seeds": 50,
+      "wins": 4,
+      "win_rate": 0.08,
+      "win_rate_ci95": [
+        0.0315,
+        0.1884
+      ],
+      "mean_floor": 33.28,
+      "floor_se": 1.8,
+      "median_floor": 33.0,
+      "ended": {
+        "act1": 11,
+        "act2": 23,
+        "act3": 12,
+        "win": 4
+      },
+      "paired_seeds": 50,
+      "floor_diff": -5.02,
+      "floor_diff_se": 1.87,
+      "wins_only_this": 1,
+      "wins_only_ref": 10
+    },
+    {
+      "policy": "full-grpo14b-r2",
+      "seeds": 50,
+      "wins": 5,
+      "win_rate": 0.1,
+      "win_rate_ci95": [
+        0.0435,
+        0.2136
+      ],
+      "mean_floor": 33.14,
+      "floor_se": 1.83,
+      "median_floor": 33.0,
+      "ended": {
+        "act1": 13,
+        "act2": 20,
+        "act3": 12,
+        "win": 5
+      },
+      "paired_seeds": 50,
+      "floor_diff": -5.16,
+      "floor_diff_se": 1.86,
+      "wins_only_this": 2,
+      "wins_only_ref": 10
+    },
+    {
+      "policy": "full-dagger14b-d1",
+      "seeds": 50,
+      "wins": 5,
+      "win_rate": 0.1,
+      "win_rate_ci95": [
+        0.0435,
+        0.2136
+      ],
+      "mean_floor": 31.96,
+      "floor_se": 1.71,
+      "median_floor": 33.0,
+      "ended": {
+        "act1": 12,
+        "act2": 24,
+        "act3": 9,
+        "win": 5
+      },
+      "paired_seeds": 50,
+      "floor_diff": -6.34,
+      "floor_diff_se": 1.89,
+      "wins_only_this": 2,
+      "wins_only_ref": 10
+    },
+    {
+      "policy": "full-branch14b-r1",
+      "seeds": 50,
+      "wins": 5,
+      "win_rate": 0.1,
+      "win_rate_ci95": [
+        0.0435,
+        0.2136
+      ],
+      "mean_floor": 33.58,
+      "floor_se": 1.75,
+      "median_floor": 33.0,
+      "ended": {
+        "act1": 11,
+        "act2": 23,
+        "act3": 11,
+        "win": 5
+      },
+      "paired_seeds": 50,
+      "floor_diff": -4.72,
+      "floor_diff_se": 1.85,
+      "wins_only_this": 1,
+      "wins_only_ref": 9
+    },
+    {
+      "policy": "full-sft14b_fx",
+      "seeds": 50,
+      "wins": 6,
+      "win_rate": 0.12,
+      "win_rate_ci95": [
+        0.0562,
+        0.2381
+      ],
+      "mean_floor": 33.84,
+      "floor_se": 1.79,
+      "median_floor": 33.0,
+      "ended": {
+        "act1": 10,
+        "act2": 24,
+        "act3": 10,
+        "win": 6
+      },
+      "paired_seeds": 50,
+      "floor_diff": -4.46,
+      "floor_diff_se": 1.84,
+      "wins_only_this": 2,
+      "wins_only_ref": 9
+    }
+  ]
+}
