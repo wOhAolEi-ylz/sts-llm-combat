@@ -31,12 +31,14 @@ These logs stay out of `../data/` itself, so `build_sft.py` never trains on held
 | File | What it does |
 |---|---|
 | `run_agent.py` | CommunicationMod entry point. Options are listed in `--help`. Also reads `agent_args.txt` from the game's working directory, so each instance can have its own settings. |
-| `combat_prompts.py` | Combat state compaction, legal-action list, prompt text, fight reward. Pure functions. |
+| `combat_prompts.py` | Combat state compaction, legal-action list, prompt text, fight reward. Pure functions. `use_effects()` switches to the prompt version with each action's immediate result. |
+| `combat_effects.py` | That result text: one card play simulated with bottled_ai's battle calculator from the logged state (enemy HP/block/debuffs, kills, your block/HP/energy/draws), fixed potion texts, unblocked damage for end turn. |
+| `check_effects.py` | Checks `combat_effects` against the game: the simulated play vs the next logged state (on the SFT logs: 96.5% of 57k plays exact, 99.6% within 2 HP/block). |
 | `combat_handlers.py` | Combat policy handler, fight tracker and fight bank, rollout groups, the game loop. |
 | `prompts.py`, `macro_handlers.py` | The same pieces for card rewards, plus the JSONL recorder and run-outcome record. |
 | `policies.py` | `teacher`, `random`, `eps_teacher`, `end_turn`, and `llm` (any OpenAI-compatible server). |
 | `savefile.py` | Decodes and copies `saves/<CLASS>.autosave`. |
-| `build_sft.py` | Logs → SFT chat data (`--task card_reward` or `--task combat`). |
+| `build_sft.py` | Logs → SFT chat data (`--task card_reward` or `--task combat`; `--effects` for prompts with action results, played with `run_agent.py --prompt-effects`). |
 | `tokenize_sft.py` | SFT chat data → token ids with the Qwen chat template, loss on the answer only. |
 | `train_lora.py` | LoRA SFT on the tokenized data; keeps the adapter with the lowest validation loss. |
 | `serve_lora.py` | Small OpenAI-compatible server (transformers) for a base model plus adapter, for local play on Windows where vLLM does not run. |
@@ -44,6 +46,9 @@ These logs stay out of `../data/` itself, so `build_sft.py` never trains on held
 | `eval_report.py` | Summarises held-out evaluations per policy: fight reward, survival, HP lost, potions, reward by room type, teacher agreement, paired difference to the teacher. |
 | `build_groups.py` | Rollout groups → GRPO rows with group-normalised advantages. Fallback decisions are left out, and so are attempts that were mostly fallbacks (e.g. while the model server was unreachable). |
 | `train_grpo.py` | One GRPO update of the LoRA policy: clipped surrogate on the answer tokens plus a k3 KL penalty to the SFT adapter. |
+| `make_branch_tasks.py` | Single-decision GRPO: picks decisions in recorded fights (training runs only, teacher/student disagreements first) and the candidate actions to try at each. |
+| `build_branch_rows.py` | Branch results (`run_agent.py --branch-tasks`: replay to the decision, play each candidate, teacher finishes) -> GRPO rows, one group per decision. |
+| `full_report.py` | Full-run evaluation report (`scripts/full_eval.py`): win rate with a 95% interval, mean/median floor, where runs ended, and the floor difference and win counts against a reference policy on the same seeds. |
 | `test_offline.py`, `test_combat_offline.py` | Offline checks on real logged states, with a stub LLM server. |
 
 ## Running

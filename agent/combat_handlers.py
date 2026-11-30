@@ -196,7 +196,7 @@ class PolicyCombatHandler(Handler):
         f = self.tracker.fight
         if f is not None:
             f["decisions"] += 1
-        if self.log:
+        if self.log and not info.pop("no_log", False):
             self.recorder.write({
                 "type": "combat_decision", "fight_id": f and f["fight_id"], "attempt": f and f["attempt"],
                 "floor": s["floor"], "turn": s["turn"], "state": s, "actions": actions,
@@ -293,6 +293,138 @@ class EvalController:
         game.the_bots_memory_book.set_new_turn_state()
         bot_logger.current_run_log_count = 0
         return [reload_command(self.current["bank"])]
+
+
+class BranchPolicy:
+    """Combat policy for branch tasks (BranchController): replays a recorded fight's actions up to
+    one decision, plays a fixed candidate action there, and the teacher's choices after it.
+
+    Every replayed state is checked against the recorded one (fingerprint); on a mismatch, or when
+    a recorded action is not legal any more, `diverged` is set and the controller abandons the
+    task. Where the recording played the teacher's own action (prefix_teacher), the replay asks
+    the teacher again and plays its action: that is the only record of which copy of a duplicated
+    card was played (the hand order, hence the discard order, hence the next reshuffle, depend on
+    it) and it carries bottled_ai's memory-book update. Only the branch decision is logged."""
+    name = "branch"
+
+    def __init__(self):
+        self.start(None, None)
+
+    def start(self, task, candidate):
+        """candidate: a task's candidate dict ({"key": action_key, ...}); branch_idx is its index in
+        the replayed state's action list once the branch point is reached."""
+        self.task, self.candidate, self.step, self.diverged, self.branch_idx = task, candidate, 0, None, None
+
+    @property
+    def needs_teacher(self):
+        """Whether the decision about to be made needs the teacher (only after the branch point)."""
+        t = self.task
+        if t is None or self.diverged is not None or self.step > len(t["prefix"]):
+            return True
+        return self.step < len(t["prefix"]) and bool(t.get("prefix_teacher", [False] * len(t["prefix"]))[self.step])
+
+    def choose(self, decision_type, s, actions, teacher_choice):
+        t = self.task
+        if t is None or self.diverged is not None:
+            return teacher_choice, {"no_log": True}
+        i, n = self.step, len(t["prefix"])
+        self.step += 1
+        if i > n:
+            return teacher_choice, {"no_log": True}
+        fp = json.loads(json.dumps(cp.fingerprint(s)))
+        if fp != t["fingerprints"][i]:
+            diff = {k: [want, got] for k, want, got in zip(cp.FINGERPRINT_FIELDS, t["fingerprints"][i], fp)
+                    if want != got}
+            self.diverged = "state at decision %d differs from the recording (recorded, now): %s" % (i, json.dumps(diff))
+            return None, {"no_log": True}
+        key = t["prefix"][i] if i < n else self.candidate["key"]
+        idx = cp.find_action(key, s, actions)
+        if idx is None:
+            self.diverged = "action %s at decision %d is not legal in the replay" % (json.dumps(key), i)
+            return None, {"no_log": True}
+        if i < n:
+            if t.get("prefix_teacher") and t["prefix_teacher"][i]:
+                if teacher_choice is None or cp.action_key(actions[teacher_choice], s) != key:
+                    self.diverged = "at decision %d the teacher now picks %s, the recording %s" % (
+                        i, json.dumps(teacher_choice is not None and cp.action_key(actions[teacher_choice], s)),
+                        json.dumps(key))
+                    return None, {"no_log": True}
+                return teacher_choice, {"no_log": True}   # the handler then sends the teacher's own action
+            return idx, {"no_log": True}
+        self.branch_idx = idx
+        return idx, {"branch_task": t["fight_id"], "candidate_key": key,
+                     "src_choice": self.candidate.get("src_choice", False),
+                     "src_teacher": self.candidate.get("src_teacher", False)}
+
+
+class BranchController:
+    """Plays branch tasks (agent/make_branch_tasks.py): for each task, every candidate action at
+    one decision of a recorded fight. Per candidate it restores the fight's room-entry save
+    (RLHooks reload), BranchPolicy replays the recorded actions up to that decision, plays the
+    candidate, and the teacher finishes the fight. Each candidate's fight reward goes into a
+    `branch_result` record; agent/build_branch_rows.py turns them into GRPO rows (one group per
+    task). A task whose replay diverges from the recording is abandoned. After each task an
+    `eval_result` record (eval_fight = the task id) marks it done, so scripts/run_eval.play can
+    shard, resume and count tasks like held-out fights. When the queue is empty `done` is set."""
+
+    def __init__(self, tracker, recorder, policy, tasks, max_decisions=300):
+        self.tracker, self.recorder, self.policy = tracker, recorder, policy
+        self.queue = list(tasks)
+        self.total = len(self.queue)
+        self.max_decisions = max_decisions
+        self.current, self.k, self.seen_start, self.done = None, 0, False, False
+
+    def _reload(self, game):
+        game.the_bots_memory_book.set_new_battle_state()
+        game.the_bots_memory_book.set_new_turn_state()
+        bot_logger.current_run_log_count = 0
+        return [reload_command(self.current["bank"])]
+
+    def intercept(self, gs, game):
+        t, pol = self.tracker, self.policy
+        if t.fight is not None and self.current is not None:
+            if pol.diverged is not None:
+                t.end(gs, "diverged")
+            elif t.fight["decisions"] >= self.max_decisions:
+                t.end(gs, "timeout")
+        ended, t.just_ended = t.just_ended, None
+        if self.current is not None:
+            if ended is None:
+                if t.fight is not None and not self.seen_start:
+                    self.seen_start = True
+                    if t.fight["floor"] != self.current["floor"]:
+                        raise RuntimeError("branch task %s: expected floor %s after reload, got %s"
+                                           % (self.current["fight_id"], self.current["floor"], t.fight["floor"]))
+                return None
+            task, cands = self.current, self.current["candidates"]
+            self.recorder.write({
+                "type": "branch_result", "task_id": task["fight_id"], "source_fight": task.get("source_fight"),
+                "k": self.k, "candidate": pol.branch_idx, "candidate_key": cands[self.k]["key"],
+                "src_choice": cands[self.k].get("src_choice", False),
+                "src_teacher": cands[self.k].get("src_teacher", False), "outcome": ended["outcome"],
+                "reward": None if pol.diverged else ended["reward"], "diverged": pol.diverged,
+                "end_hp": ended["end_hp"], "potions_used": ended["potions_used"],
+                "decisions": ended["decisions"], "seconds": ended["seconds"]})
+            if pol.diverged is None and self.k + 1 < len(cands):
+                self.k += 1
+                self.seen_start = False
+                pol.start(task, cands[self.k])
+                t.attempt, t.new_attempt_pending = self.k, True
+                return self._reload(game)
+            self.recorder.write({"type": "eval_result", "eval_fight": task["fight_id"],
+                                 "index": self.total - len(self.queue) - 1,
+                                 "outcome": "diverged" if pol.diverged else "done",
+                                 "candidates_played": self.k + 1, "diverged": pol.diverged})
+            self.current = None
+            pol.start(None, None)
+        if not self.queue:
+            self.done = True
+            return None
+        self.current, self.k, self.seen_start = self.queue.pop(0), 0, False
+        pol.start(self.current, self.current["candidates"][0])
+        t.fight_id_override = self.current["fight_id"]
+        t.attempt, t.new_attempt_pending = 0, False
+        return self._reload(game)
 
 
 class RLGame(Game):

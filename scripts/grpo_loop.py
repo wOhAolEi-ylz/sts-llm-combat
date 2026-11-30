@@ -93,6 +93,37 @@ def sample_round(pool, n, hard_frac, seed):
     return pick
 
 
+def start_recording(name, agent_args, instances, wins, max_hours):
+    """scripts/record_runs.py in the background: full runs with agent_args on the given instances,
+    recorded to video until `wins` wins are kept (data/record/videos/<name>_win*.mp4); its output
+    goes to data/record_<name>.log. Returns the process (finish_recording waits for it)."""
+    log = open(os.path.join(DATA, "record_%s.log" % name), "a", encoding="utf-8")
+    cmd = [sys.executable, "-u", os.path.join(HERE, "record_runs.py"), "--name", name, "--wins", str(wins),
+           "--max-hours", str(max_hours), "--agent-args", agent_args, "--instances", *map(str, instances)]
+    say("recording full runs of %s on instances %s until %d win(s); log data/record_%s.log"
+        % (name, " ".join(map(str, instances)), wins, name))
+    return subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=REPO)
+
+
+def finish_recording(proc, max_hours):
+    """Wait for a start_recording process (it stops by itself after its wins or max_hours); kill it
+    and its games if it is still running well after that."""
+    if proc is None:
+        return
+    try:
+        proc.wait(timeout=max_hours * 3600 + 600)
+    except subprocess.TimeoutExpired:
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+        say("stopped the recording (pid %d) after %.1f h" % (proc.pid, max_hours))
+        return
+    say("recording finished (exit %s)" % proc.returncode)
+
+
+def stop_recording(proc):
+    if proc is not None and proc.poll() is None:
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+
+
 def run(cmd, log_path):
     say("running: " + " ".join(os.path.basename(c) if i == 0 else c for i, c in enumerate(cmd)))
     with open(log_path, "a", encoding="utf-8") as log:
@@ -225,7 +256,7 @@ class RemoteBackend:
         """p (relative to the repo) as an scp location on the server."""
         return "%s:%s/%s" % (self.host, self.dir, p)
 
-    def check(self, sft, run_name):
+    def check(self, sft, run_name, dirs=("data/grpo", "runs/grpo/{run}")):
         code, out = self.ssh("true", check=False, retries=1)
         if code:
             sys.exit("cannot ssh to %s (port %s): %s\nCheck that key-based login works: ssh -p %s %s"
@@ -233,7 +264,7 @@ class RemoteBackend:
         if port_in_use(self.port):
             sys.exit("port %d on this laptop is already in use (another tunnel or a local server?); "
                      "close it or pass --port" % self.port)
-        self.ssh("mkdir -p agent cloud data/grpo runs/grpo/%s" % shlex.quote(run_name))
+        self.ssh("mkdir -p agent cloud " + " ".join(shlex.quote(d.format(run=run_name)) for d in dirs))
         code_files = sorted("agent/" + f for f in os.listdir(AGENT) if f.endswith(".py"))
         cloud_files = sorted("cloud/" + f for f in os.listdir(os.path.join(REPO, "cloud"))
                              if f.endswith(".sh") and f != "env.sh")

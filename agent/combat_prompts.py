@@ -56,6 +56,36 @@ def compact_combat_state(gs):
     }
 
 
+FINGERPRINT_FIELDS = ["turn", "hp", "block", "energy", "hand", "monsters", "potions", "draw", "discard", "exhaust"]
+
+
+def fingerprint(s):
+    """The parts of a compact combat state that a replay of the same actions from the same
+    room-entry save must reproduce (combat_handlers.BranchPolicy checks them). The hand is
+    compared as a multiset: with two copies of a card the logged action names the first copy
+    while the teacher may have played the other, which only reorders the hand."""
+    p = s["player"]
+    return [s["turn"], p["hp"], p["block"], p["energy"],
+            sorted([c["name"], c["cost"]] for c in s["hand"]),
+            [[m["hp"], m["block"], m["alive"]] for m in s["monsters"]],
+            [q["name"] for q in s["potions"]], len(s["draw"]), len(s["discard"]), len(s["exhaust"])]
+
+
+def action_key(a, s):
+    """An action's identity independent of hand order: the card (name and cost) or potion and its
+    target, or end turn. Equal keys are the same action (enumerate_actions merges copies)."""
+    if a["kind"] == "play":
+        return ["play", a["card"], s["hand"][a["hand_index"]]["cost"], a["target"]]
+    if a["kind"] == "potion":
+        return ["potion", a["potion"], a["target"]]
+    return ["end"]
+
+
+def find_action(key, s, actions):
+    """Index of the action with this action_key in actions, or None."""
+    return next((i for i, a in enumerate(actions) if action_key(a, s) == key), None)
+
+
 def enumerate_actions(s, can_play=True, can_potion=True, can_end=True):
     """Legal actions with duplicates merged (two copies of the same card at the same cost
     on the same target are one action). Each action carries its CommunicationMod command."""
@@ -198,9 +228,28 @@ def render_action(a, s):
     return "End turn"
 
 
+EFFECTS = False   # see use_effects
+
+
+def use_effects(on=True):
+    """Prompt version with each action's immediate result after a '|' (combat_effects.py):
+    enemy HP/block/debuff changes, kills, your block/HP/draws, unblocked damage for end turn.
+    A model trained on such prompts (build_sft.py --effects) must be played with them too
+    (run_agent.py --prompt-effects), and the other way round."""
+    global EFFECTS
+    EFFECTS = on
+
+
 def combat_messages(state, actions, cot=False):
-    lines = [render_combat_state(state), "", "Actions:"]
-    lines += ["%d. %s" % (i + 1, render_action(a, state)) for i, a in enumerate(actions)]
+    if EFFECTS:
+        import combat_effects
+        effects = combat_effects.action_effects(state, actions)
+        lines = [render_combat_state(state), "", "Actions (after |: what it does right now):"]
+        lines += ["%d. %s" % (i + 1, render_action(a, state)) + (" | " + e if e else "")
+                  for i, (a, e) in enumerate(zip(actions, effects))]
+    else:
+        lines = [render_combat_state(state), "", "Actions:"]
+        lines += ["%d. %s" % (i + 1, render_action(a, state)) for i, a in enumerate(actions)]
     lines.append("")
     if cot:
         lines.append("Think briefly, then end with a final line 'Answer: <number>'.")

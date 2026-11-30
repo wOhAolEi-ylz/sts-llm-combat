@@ -39,8 +39,8 @@ from rs.helper.logger import init_log, log, log_new_run_sequence  # noqa: E402
 from rs.helper.seed import make_random_seed  # noqa: E402
 from rs.machine.ai_strategy import AiStrategy  # noqa: E402
 
-from combat_handlers import (EvalController, FightTracker, GroupController, PolicyCombatHandler,  # noqa: E402
-                             RLGame, is_teacher_combat_handler)
+from combat_handlers import (BranchController, BranchPolicy, EvalController, FightTracker,  # noqa: E402
+                             GroupController, PolicyCombatHandler, RLGame, is_teacher_combat_handler)
 from macro_handlers import PolicyCardRewardHandler, Recorder, RecordingGameOverHandler  # noqa: E402
 from policies import TeacherPolicy, make_policy  # noqa: E402
 
@@ -86,6 +86,9 @@ def parse_args():
     ap.add_argument("--train-fights", help="JSONL of banked fights (grpo_loop.py): play each --attempts times "
                                            "as a GRPO group, then exit (logs go to data/grpo/logs unless --out-dir)")
     ap.add_argument("--attempts", type=int, default=8, help="group size G for --train-fights")
+    ap.add_argument("--branch-tasks", help="JSONL from make_branch_tasks.py: for each task replay a recorded fight "
+                                           "to one decision, try every candidate action there with the teacher "
+                                           "finishing the fight, then exit (logs go to data/branch/logs)")
     ap.add_argument("--strategy", default="REQUESTED_STRIKE", choices=sorted(STRATEGIES))
     ap.add_argument("--runs", type=int, default=1, help="number of runs when no seeds are given")
     ap.add_argument("--seeds-file", help="one seed per line; plays exactly these seeds")
@@ -100,6 +103,9 @@ def parse_args():
     ap.add_argument("--cot", action="store_true")
     ap.add_argument("--llm-extra", default="", help="JSON merged into the request body")
     ap.add_argument("--no-think", action="store_true", help="send enable_thinking=false (Qwen3 on vLLM)")
+    ap.add_argument("--prompt-effects", action="store_true",
+                    help="combat prompts list each action's immediate result (for models trained with "
+                         "build_sft.py --effects; see combat_prompts.use_effects)")
     # All instances share one CommunicationMod command; an agent_args.txt in the instance's
     # working directory adds per-instance arguments (later ones win).
     extra = []
@@ -130,14 +136,21 @@ def wait_for_main_menu(client):
 
 def main():
     args = parse_args()
+    if args.prompt_effects:
+        import combat_prompts
+        combat_prompts.use_effects(True)
     game_dir = os.getcwd()          # instance folder when run by launch_instances.ps1
     card_policy = make_policy(args.policy, args)
     combat_policy = make_policy(args.combat_policy, args)
     data_dir = os.path.join(HERE, "..", "data")
     eval_fights, attempts, mode_dir = None, 1, None
-    if args.eval_fights or args.train_fights:
+    if args.branch_tasks:
+        # the replayed prefix and the continuation need no teacher labels; the branch policy
+        # asks for the teacher only after the branch point
+        combat_policy, args.no_teacher_labels = BranchPolicy(), True
+    if args.eval_fights or args.train_fights or args.branch_tasks:
         # Banked-fight logs stay out of data/ itself, so build_sft.py never picks them up.
-        path = args.eval_fights or args.train_fights
+        path = args.eval_fights or args.train_fights or args.branch_tasks
         with open(path, encoding="utf-8") as f:
             eval_fights = [json.loads(line) for line in f if line.strip()]
         for e in eval_fights:
@@ -145,6 +158,8 @@ def main():
         args.combat_groups = 1
         if args.eval_fights:
             mode_dir = os.path.join(data_dir, "eval", "logs")
+        elif args.branch_tasks:
+            mode_dir = os.path.join(data_dir, "branch", "logs")
         else:
             attempts, mode_dir = args.attempts, os.path.join(data_dir, "grpo", "logs")
     tag = "%s_%s" % (card_policy.name, combat_policy.name)
@@ -152,6 +167,8 @@ def main():
         tag += "_g%d" % args.combat_groups
     if args.eval_fights:
         tag += "_eval"
+    elif args.branch_tasks:
+        tag += "_branch"
     elif args.train_fights:
         tag += "_train"
     if args.tag:
@@ -168,7 +185,9 @@ def main():
     strategy = build_strategy(STRATEGIES[args.strategy], card_policy, combat_policy, recorder, tracker,
                               log_combat=not args.no_combat_log, teacher_labels=not args.no_teacher_labels)
     groups = None
-    if eval_fights is not None:
+    if args.branch_tasks:
+        groups = BranchController(tracker, recorder, combat_policy, eval_fights, args.max_attempt_decisions)
+    elif eval_fights is not None:
         groups = EvalController(tracker, recorder, eval_fights, attempts, args.max_attempt_decisions)
     elif args.combat_groups > 1:
         groups = GroupController(tracker, args.combat_groups, args.continuation, args.max_attempt_decisions)

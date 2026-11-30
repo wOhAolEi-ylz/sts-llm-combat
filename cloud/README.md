@@ -13,6 +13,7 @@ start with `setup.sh` and a short SFT run (`--max-steps 20`) before the full job
 | server | `bash cloud/serve_vllm.sh runs/<name>` | Start vLLM in the background with the adapter as model `policy` on 127.0.0.1:8000; returns when it answers |
 | server | `bash cloud/stop_vllm.sh` | Stop vLLM (all its processes) and wait until its GPU memory is free |
 | server | `bash cloud/train_grpo.sh <out> <rows> --adapter A [options]` | One GRPO update (`agent/train_grpo.py`) in the background; writes `<out>/exit_code` when done |
+| server | `bash cloud/train_lora_bg.sh <out> <sft dir> [options]` | Tokenize `<sft dir>` and run `agent/train_lora.py` on it in the background (used by `scripts/dagger.py`); writes `<out>/exit_code` when done. `MAX_LEN=1536` for prompts with action effects (default 1024 drops longer examples) |
 | laptop | `tunnel.ps1 -Server user@host -Port P` | SSH tunnel: laptop port 8000 → server port 8000, so the game agent's default `--llm-url` works |
 
 ssh and scp use the OpenSSH client that ships with Windows. Log in with a key, not a password: the

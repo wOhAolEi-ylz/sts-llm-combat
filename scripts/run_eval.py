@@ -36,7 +36,13 @@ from collect import image_name, instance_dir, launch, read_pids  # noqa: E402
 
 DATA = os.path.join(REPO, "data")
 MODES = {"eval": ("--eval-fights", os.path.join(DATA, "eval")),
-         "train": ("--train-fights", os.path.join(DATA, "grpo"))}
+         "train": ("--train-fights", os.path.join(DATA, "grpo")),
+         # DAgger collection (scripts/dagger.py): training fights played once like an evaluation,
+         # logged apart from the held-out results
+         "dagger": ("--eval-fights", os.path.join(DATA, "dagger")),
+         # branch tasks (scripts/branch_grpo.py): one task = all candidate actions at one decision
+         "branch": ("--branch-tasks", os.path.join(DATA, "branch"))}
+LOG_KIND = {"--eval-fights": "eval", "--train-fights": "train", "--branch-tasks": "branch"}   # run_agent.py's names
 
 
 def base_id(fight_id):
@@ -47,9 +53,10 @@ class Logs:
     def __init__(self, mode, name):
         self.mode, self.name = mode, name
         self.dir = os.path.join(MODES[mode][1], "logs")
+        self.kind = LOG_KIND[MODES[mode][0]]
 
     def files(self, k="*"):
-        return glob.glob(os.path.join(self.dir, "macro_*_%s_%s_SlayTheSpire_i%s.jsonl" % (self.mode, self.name, k)))
+        return glob.glob(os.path.join(self.dir, "macro_*_%s_%s_SlayTheSpire_i%s.jsonl" % (self.kind, self.name, k)))
 
     def results(self, k):
         """({fight id as played: attempts finished}, last write time) over instance k's logs."""
@@ -114,6 +121,8 @@ def play(name, fights, agent_args, instances=4, mode="eval", attempts=1, stale_m
                         os.path.join(HERE, "launch_instances.ps1"), "-First", str(k), "-Count", str(k), "-NoLaunch"],
                        check=True, capture_output=True)
         extra = " --attempts %d" % attempts if mode == "train" else ""
+        if mode == "dagger":
+            extra += " --out-dir %s" % logs.dir.replace("\\", "/")
         with open(os.path.join(instance_dir(k), "agent_args.txt"), "w", encoding="utf-8") as f:
             f.write("# written by scripts/run_eval.py\n%s %s --tag %s%s %s\n"
                     % (flag, shard.replace("\\", "/"), name, extra, agent_args))

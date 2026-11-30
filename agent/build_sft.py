@@ -66,7 +66,11 @@ def main():
     ap.add_argument("--min-floor", type=int, default=0, help="only runs that reached this floor")
     ap.add_argument("--wins-only", action="store_true")
     ap.add_argument("--val-frac", type=float, default=0.1)
+    ap.add_argument("--effects", action="store_true",
+                    help="combat prompts with each action's immediate result (combat_prompts.use_effects); "
+                         "play such a model with run_agent.py --prompt-effects")
     args = ap.parse_args()
+    combat_prompts.use_effects(args.effects)
 
     decisions, outcomes = load(args.inputs, RECORD_TYPE[args.task])
     needs_outcome = args.min_floor > 0 or args.wins_only or args.task == "card_reward"
