@@ -49,7 +49,6 @@ These logs stay out of `../data/` itself, so `build_sft.py` never trains on held
 | `make_branch_tasks.py` | Single-decision GRPO: picks decisions in recorded fights (training runs only, teacher/student disagreements first) and the candidate actions to try at each. |
 | `build_branch_rows.py` | Branch results (`run_agent.py --branch-tasks`: replay to the decision, play each candidate, teacher finishes) -> GRPO rows, one group per decision. |
 | `full_report.py` | Full-run evaluation report (`scripts/full_eval.py`): win rate with a 95% interval, mean/median floor, where runs ended, and the floor difference and win counts against a reference policy on the same seeds. |
-| `test_offline.py`, `test_combat_offline.py` | Offline checks on real logged states, with a stub LLM server. |
 
 ## Running
 

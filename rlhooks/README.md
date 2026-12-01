@@ -49,9 +49,3 @@ Mod command. A script can tell which instance it is in from its working director
 
 Before deleting an instance folder, remove its junction first:
 `cmd /c rmdir ...\SlayTheSpire_iN\jre`
-
-## Test
-
-`test_reload.py` is a Communication Mod script that plays seed `RLHOOKS1` to the first
-fight and checks the reload behaviour described above. Results are written to
-`test_results_<instance>.json`.

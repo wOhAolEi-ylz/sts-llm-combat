@@ -16,9 +16,9 @@ The teacher and the non-combat play are **bottled_ai**, third-party code used un
 | Path | What it is |
 |---|---|
 | `models/` | One folder per trained model (and the teacher): how it was trained, its training log and arguments, its results. The adapter weights are not tracked; they are attached to the release [models-2026-11-30](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/tag/models-2026-11-30). See [models/README.md](models/README.md). |
-| `docs/` | [EXPERIMENTS.md](docs/EXPERIMENTS.md), the experiment record (built with its Chinese version by `node docs/build_docs.js`), and [STATUS.md](docs/STATUS.md). |
+| `docs/` | [EXPERIMENTS.md](docs/EXPERIMENTS.md), the experiment record. |
 | `agent/` | The agent Communication Mod runs: policies, combat and card-reward handlers, logging, SFT and GRPO data builders. See [agent/README.md](agent/README.md). |
-| `rlhooks/` | Source of a small ModTheSpire mod that adds the `reload` command (restart the current room from its autosave), plus an in-game test. See [rlhooks/README.md](rlhooks/README.md). |
+| `rlhooks/` | Source of a small ModTheSpire mod that adds the `reload` command (restart the current room from its autosave). See [rlhooks/README.md](rlhooks/README.md). |
 | `scripts/check_setup.py` | Checks a machine: submodule, LFS data, game, mods, Communication Mod command, game settings, ssh. `--write-config` and `--fix-prefs` fix the last two. |
 | `scripts/steam_paths.py`, `.ps1` | Find the game folder (`STS_GAME`, else through Steam's library folders) and the Workshop mods, for the other scripts. |
 | `scripts/launch.ps1` | Start the game with mods `basemod,CommunicationMod,rlhooks`. |
@@ -32,13 +32,9 @@ The teacher and the non-combat play are **bottled_ai**, third-party code used un
 | `scripts/full_eval.py` | Full-run evaluation, the project's final metric: every policy plays the same 50 fixed seeds (`data/eval/seeds_full50.txt`); LLM adapters are served together on the GPU server; report by `agent/full_report.py` (win rate, floors, paired by seed). |
 | `scripts/sft_remote.py` | Unattended LoRA SFT on the GPU server from a laptop SFT folder (upload, tokenize, train in the background, poll, fetch), e.g. the action-effects ablation `data/sft_combat_fx` → `runs/sft14b_fx`. |
 | `cloud/` | Training on a rented Linux GPU server: setup, upload, SFT in tmux, vLLM serving, background GRPO updates, SSH tunnel. See [cloud/README.md](cloud/README.md). |
-| `bridge.py`, `logs/` | The first random-play bridge, and its sessions (Git LFS), which are the offline tests' fixtures. |
 | `bottled_ai/` | Git submodule ([xaved88/bottled_ai](https://github.com/xaved88/bottled_ai) at `7b47a87`, MIT, unmodified): the rule-based bot, used as the player and as the teacher. See [Third-party code](#third-party-code). |
 | `data/` | Git LFS: raw decision logs (`macro_*.jsonl`), the fight bank (`fight_bank/*.autosave`), the held-out evaluation set with the baselines' logs (`eval/`), and the tokenized combat SFT data (`sft_combat/*.tok.*`, the exact input of the SFT runs). Plain git: the results (`eval/report_heldout.json`, `eval/heldout_per_fight.csv`, `eval/report_full.json`, `eval/full_runs_per_seed.csv`) and the 50 full-run seeds. Not tracked: the LLM policies' raw evaluation logs, the full-run logs and videos (`record/`), the readable SFT files (rebuild with `agent/build_sft.py`), card-reward SFT data, GRPO, DAgger and branch rollouts, test runs. |
 | `backups/`, `runs/` | *Not tracked.* Saved settings, training outputs (LoRA adapters). |
-
-Results: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). Where things stand and what comes next:
-[docs/STATUS.md](docs/STATUS.md).
 
 ## What stays in the game folder
 
@@ -86,15 +82,6 @@ Machine-specific settings are environment variables. None is needed when Steam f
 | `STS_TRAIN_PY` | `scripts/grpo_loop.py` (local mode) | Python with torch/transformers/peft (default: the one running the script) |
 | `STS_BACKUP` | `cloud/sync.ps1 down` | Folder for a second copy of fetched runs, e.g. `E:\sts-rl-backup` |
 | `JDK` | `rlhooks/build.sh` | JDK `bin` folder, if `javac` is not on PATH and there is no conda env `stsmod` |
-
-## Checks
-
-```
-python agent/test_offline.py          # card-reward handler
-python agent/test_combat_offline.py   # combat actions, teacher labels, LLM path, rewards, groups
-```
-`rlhooks/test_reload.py` is the in-game test for `reload`. Set it as the Communication Mod
-command to run it.
 
 ## Third-party code
 

@@ -3,7 +3,7 @@
   # everything on this laptop (4B fits on the 16 GB GPU); STS_TRAIN_PY is the Python with
   # torch/transformers/peft if that is not the one running this script
   python scripts/grpo_loop.py --run smoke4b --model Qwen/Qwen3-4B --sft runs/lora_smoke \
-      --rounds 1 --fights 6 --attempts 4 --instances 2 --eval-fights data/eval/fights_smoke.jsonl
+      --rounds 1 --fights 6 --attempts 4 --instances 2
 
   # the model on a rented GPU server (see cloud/README.md), the game instances on this laptop
   python scripts/grpo_loop.py --run grpo14b --model Qwen/Qwen3-14B --sft runs/sft14b \

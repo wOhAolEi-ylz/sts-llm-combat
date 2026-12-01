@@ -25,9 +25,7 @@ data/sft_combat/*
 !data/sft_combat/*.tok.npz
 !data/sft_combat/*.tok.meta.jsonl
 !data/sft_combat/*stats.json
-# random-play sessions from bridge.py: the offline tests' fixtures (Git LFS)
-/logs/*
-!/logs/session_*.jsonl
+/logs/
 /backups/
 /runs/
 
@@ -39,7 +37,7 @@ rlhooks/test_results_*.json
 __pycache__/
 *.pyc
 
-# the Chinese experiment record is built locally (node docs/build_docs.js), not published
+# the Chinese experiment record is built locally, not published
 docs/EXPERIMENTS_ZH.md
 
 # written on the GPU server by cloud/setup.sh
@@ -48,3 +46,13 @@ cloud/env.sh
 # notes for AI coding assistants stay local
 CLAUDE.md
 .claude/
+
+# local only: early prototypes, tests, working notes, doc build, poster (not needed to reproduce)
+bridge.py
+agent/test_offline.py
+agent/test_combat_offline.py
+rlhooks/test_reload.py
+docs/STATUS.md
+docs/build_docs.js
+data/eval/fights_smoke.jsonl
+poster/
