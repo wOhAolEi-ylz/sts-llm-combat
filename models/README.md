@@ -27,9 +27,13 @@ Each model folder has:
 | `adapter_config.json` | the LoRA configuration |
 | `results.json` | held-out fight summary and full-run summary |
 
-**The weights are not in git** (one adapter is 246 MB and the Git LFS quota is small). On the
-training machine they are in `runs/` at the path given in each `results.json`
-(`adapter_on_training_machine`). To play with an adapter, serve it with vLLM
+**The weights are not in git** (one adapter is 246 MB and the Git LFS quota is small). They are
+attached to the GitHub release
+[models-2026-11-30](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/tag/models-2026-11-30),
+one zip per model (`<folder>.zip`, which unpacks to `<folder>/` with `adapter_config.json` and
+`adapter_model.safetensors`), with SHA-256 checksums in `SHA256SUMS.txt`. The base model
+Qwen3-14B is not included. On the training machine the adapters are in `runs/` at the path given
+in each `results.json` (`adapter_on_training_machine`). To play with an adapter, serve it with vLLM
 (`cloud/serve_vllm.sh <adapter>`) and run `scripts/full_eval.py` or `scripts/run_eval.py`;
 sft14b_fx also needs `--prompt-effects` in the agent arguments, because it was trained on prompts
 with action effects.

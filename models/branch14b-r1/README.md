@@ -26,4 +26,4 @@ by more than 0.05 in 14%, better in 9%; the worst 10% of disagreements carried 8
 - Full runs on the 50 seeds: 5 wins (10%, 95% CI 4–21%), mean floor 33.6 ± 1.7; paired with
   sft14b +0.3 ± 1.6 floors, with the teacher −4.7 ± 1.8.
 
-Weights: `runs/branch/branch14b/r1` on the training machine (not in git).
+Weights: [`branch14b-r1.zip`](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/download/models-2026-11-30/branch14b-r1.zip) in the release [models-2026-11-30](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/tag/models-2026-11-30) (not in git; `runs/branch/branch14b/r1` on the training machine).

@@ -21,4 +21,4 @@ bash cloud/train_sft.sh sft14b --epochs 2 --batch-size 16 --grad-accum 1 --eval-
 - Full runs on the 50 seeds: 4 wins (8%, 95% CI 3–19%), mean floor 33.3 ± 1.8; paired with the
   teacher −5.0 ± 1.9 floors, seeds only the teacher won 10, only sft14b won 1 (p = 0.012).
 
-Weights: `runs/sft14b` on the training machine (not in git).
+Weights: [`sft14b.zip`](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/download/models-2026-11-30/sft14b.zip) in the release [models-2026-11-30](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/tag/models-2026-11-30) (not in git; `runs/sft14b` on the training machine).

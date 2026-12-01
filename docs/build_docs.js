@@ -11,8 +11,8 @@ const path = require("path");
 function content(t) {
   return [
     { title: t("Slay the Spire LLM Agent: Experiment Record", "杀戮尖塔 LLM 智能体：实验记录") },
-    { meta: t("Status as of November 30, 2026. Repository: github.com/Bot-43b9/sts-llm-combat. All numbers below are reproducible from the files listed in section 8.",
-              "截至 2026 年 11 月 30 日。代码仓库：github.com/Bot-43b9/sts-llm-combat。下文所有数字都能从第 8 节列出的文件复现。") },
+    { meta: t("Status as of November 30, 2026. Repository: github.com/wOhAolEi-ylz/sts-llm-combat. All numbers below are reproducible from the files listed in section 8.",
+              "截至 2026 年 11 月 30 日。代码仓库：github.com/wOhAolEi-ylz/sts-llm-combat。下文所有数字都能从第 8 节列出的文件复现。") },
 
     { h1: t("1. Summary", "1. 概述") },
     { p: t("A locally served language model (**Qwen3-14B** with a LoRA adapter) plays every combat decision of Slay the Spire: which card to play on which enemy, which potion to drink, and when to end the turn. Everything outside combat is played by the rule-based bot bottled_ai, which is also the **teacher** the model learns from (section 9 gives its source and licence).",
@@ -88,8 +88,8 @@ function content(t) {
            "留出战斗上的基线：教师 −0.273（存活 90.8%），随机动作 −0.981（45.4%），永远结束回合 −1.484（1.3%）。教师重放时 240 场里有 230 场的结束血量和原始记录一致；不一致的多数是喝了随机卡牌药水的 Boss 战，所以重放几乎、但不完全是确定的。") },
 
     { h1: t("3. The five models", "3. 五个模型") },
-    { p: t("Each model has its own folder in `models/` with its training arguments, training log and results. The adapter weights are not in git (246 MB each).",
-           "每个模型在 `models/` 下都有单独的文件夹，里面有训练参数、训练日志和结果。adapter 权重不进 git（每个 246 MB）。") },
+    { p: t("Each model has its own folder in `models/` with its training arguments, training log and results. The adapter weights are not in git (246 MB each); they are attached to the GitHub release `models-2026-11-30`, one zip per model.",
+           "每个模型在 `models/` 下都有单独的文件夹，里面有训练参数、训练日志和结果。adapter 权重不进 git（每个 246 MB），而是作为附件放在 GitHub Release `models-2026-11-30` 里，每个模型一个 zip。") },
 
     { h2: t("3.1 sft14b: supervised fine-tuning", "3.1 sft14b：监督微调") },
     { bullets: [

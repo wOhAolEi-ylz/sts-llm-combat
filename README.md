@@ -15,7 +15,7 @@ The teacher and the non-combat play are **bottled_ai**, third-party code used un
 
 | Path | What it is |
 |---|---|
-| `models/` | One folder per trained model (and the teacher): how it was trained, its training log and arguments, its results. The adapter weights are not tracked. See [models/README.md](models/README.md). |
+| `models/` | One folder per trained model (and the teacher): how it was trained, its training log and arguments, its results. The adapter weights are not tracked; they are attached to the release [models-2026-11-30](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/tag/models-2026-11-30). See [models/README.md](models/README.md). |
 | `docs/` | [EXPERIMENTS.md](docs/EXPERIMENTS.md), the experiment record (built with its Chinese version by `node docs/build_docs.js`), and [STATUS.md](docs/STATUS.md). |
 | `agent/` | The agent Communication Mod runs: policies, combat and card-reward handlers, logging, SFT and GRPO data builders. See [agent/README.md](agent/README.md). |
 | `rlhooks/` | Source of a small ModTheSpire mod that adds the `reload` command (restart the current room from its autosave), plus an in-game test. See [rlhooks/README.md](rlhooks/README.md). |
@@ -66,7 +66,7 @@ instance) folder as its working directory.
 2. Clone with the LFS data (about 340 MB) and the bottled_ai submodule, to a path without spaces:
    ```
    git lfs install
-   git clone --recurse-submodules https://github.com/Bot-43b9/sts-llm-combat.git sts-rl
+   git clone --recurse-submodules https://github.com/wOhAolEi-ylz/sts-llm-combat.git sts-rl
    ```
 3. Python 3.10 or newer for the agent. It only needs the standard library. Local training or
    serving needs another environment with torch (CUDA 12.8+ for an RTX 50xx), `transformers==5.23.0`,

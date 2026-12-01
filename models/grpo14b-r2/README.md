@@ -23,4 +23,4 @@ python scripts/grpo_loop.py --run grpo14b --model Qwen/Qwen3-14B --sft runs/sft1
 Other settings tried (held-out only, see docs/EXPERIMENTS.md section 3.2): 4 rounds −0.299;
 lr 1e-4 −0.307; temperature 0.7, β 0.1, lr 1e-4 −0.316. None beat sft14b.
 
-Weights: `runs/grpo/grpo14b/r2` on the training machine (not in git).
+Weights: [`grpo14b-r2.zip`](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/download/models-2026-11-30/grpo14b-r2.zip) in the release [models-2026-11-30](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/tag/models-2026-11-30) (not in git; `runs/grpo/grpo14b/r2` on the training machine).

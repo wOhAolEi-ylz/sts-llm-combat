@@ -1,6 +1,6 @@
 # Slay the Spire LLM Agent: Experiment Record
 
-_Status as of November 30, 2026. Repository: github.com/Bot-43b9/sts-llm-combat. All numbers below are reproducible from the files listed in section 8._
+_Status as of November 30, 2026. Repository: github.com/wOhAolEi-ylz/sts-llm-combat. All numbers below are reproducible from the files listed in section 8._
 
 ## 1. Summary
 
@@ -68,7 +68,7 @@ Baselines on the held-out fights: teacher −0.273 (90.8% of fights survived), r
 
 ## 3. The five models
 
-Each model has its own folder in `models/` with its training arguments, training log and results. The adapter weights are not in git (246 MB each).
+Each model has its own folder in `models/` with its training arguments, training log and results. The adapter weights are not in git (246 MB each); they are attached to the GitHub release `models-2026-11-30`, one zip per model.
 
 ### 3.1 sft14b: supervised fine-tuning
 

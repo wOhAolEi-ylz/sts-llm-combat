@@ -21,4 +21,4 @@ python scripts/dagger.py --run dagger14b --start runs/sft14b --rounds 1 --fights
 - Full runs on the 50 seeds: 5 wins (10%, 95% CI 4–21%), mean floor 32.0 ± 1.7; paired with
   sft14b −1.3 ± 1.5 floors, with the teacher −6.3 ± 1.9.
 
-Weights: `runs/dagger/dagger14b/d1` on the training machine (not in git).
+Weights: [`dagger14b-d1.zip`](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/download/models-2026-11-30/dagger14b-d1.zip) in the release [models-2026-11-30](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/tag/models-2026-11-30) (not in git; `runs/dagger/dagger14b/d1` on the training machine).

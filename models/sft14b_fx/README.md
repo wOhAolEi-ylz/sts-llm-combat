@@ -38,4 +38,4 @@ python scripts/full_eval.py --models sft14b_fx=runs/sft14b_fx --agent-extra sft1
     --held-out --remote root@HOST --ssh-port PORT --instances 1 2 3 4 5 6 7 8 9 10 11 12
 ```
 
-Weights: `runs/sft14b_fx` on the training machine (not in git).
+Weights: [`sft14b_fx.zip`](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/download/models-2026-11-30/sft14b_fx.zip) in the release [models-2026-11-30](https://github.com/wOhAolEi-ylz/sts-llm-combat/releases/tag/models-2026-11-30) (not in git; `runs/sft14b_fx` on the training machine).
