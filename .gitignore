@@ -44,3 +44,7 @@ docs/EXPERIMENTS_ZH.md
 
 # written on the GPU server by cloud/setup.sh
 cloud/env.sh
+
+# notes for AI coding assistants stay local
+CLAUDE.md
+.claude/
